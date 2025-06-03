@@ -1,0 +1,107 @@
+@page "/recursos/editar"
+@page "/recursos/editar/{Id:int}"
+@inject RecursoFormViewModel ViewModel
+@implements IDisposable
+
+<PageTitle>@ViewModel.PageTitle - OCR Sistema</PageTitle>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3">@ViewModel.PageTitle</h1>
+                <button class="btn btn-secondary" @onclick="ViewModel.NavigateToRecursosList">
+                    <i class="bi bi-arrow-left"></i> Volver
+                </button>
+            </div>
+
+            @if (ViewModel.IsBusy)
+            {
+                <div class="text-center">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Cargando...</span>
+                    </div>
+                    <p class="mt-2">Cargando información del recurso...</p>
+                </div>
+            }
+            else
+            {
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Información del Recurso</h5>
+                        @if (ViewModel.IsEditMode)
+                        {
+                            <small class="text-muted">ID: @Id</small>
+                        }
+                    </div>
+                    <div class="card-body">
+                        <EditForm Model="@ViewModel.Recurso" OnValidSubmit="@ViewModel.SaveRecursoAsync">
+                            <DataAnnotationsValidator />
+                            <ValidationSummary class="text-danger" />
+
+                            <div class="mb-3">
+                                <label for="clave" class="form-label">Clave:</label>
+                                <InputText id="clave" @bind-Value="ViewModel.Recurso.Clave" class="form-control" placeholder="Ej: RECURSO_001" />
+                                <small class="form-text text-muted">Identificador único del recurso</small>
+                                <ValidationMessage For="@(() => ViewModel.Recurso.Clave)" class="text-danger" />
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="descripcion" class="form-label">Descripción:</label>
+                                <InputText id="descripcion" @bind-Value="ViewModel.Recurso.Descripcion" class="form-control" placeholder="Descripción del recurso" />
+                                <ValidationMessage For="@(() => ViewModel.Recurso.Descripcion)" class="text-danger" />
+                            </div>
+
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary btn-lg" disabled="@ViewModel.IsSaving">
+                                    @if (ViewModel.IsSaving)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                        <span>Guardando...</span>
+                                    }
+                                    else
+                                    {
+                                        <span><i class="bi bi-check-circle"></i> Guardar</span>
+                                    }
+                                </button>
+                                <button type="button" class="btn btn-secondary" @onclick="ViewModel.Cancel">Cancelar</button>
+                            </div>
+                        </EditForm>
+
+                        @if (ViewModel.HasError)
+                        {
+                            <div class="alert alert-danger mt-3" role="alert">
+                                @ViewModel.ErrorMessage
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public int? Id { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        await ViewModel.InitializeAsync(Id);
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        if (ViewModel != null)
+        {
+            ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        }
+    }
+} 
+} 

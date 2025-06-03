@@ -1,0 +1,128 @@
+@page "/recursos"
+@inject RecursosViewModel ViewModel
+@inject IJSRuntime JS
+@implements IDisposable
+
+<PageTitle>Recursos - OCR Sistema</PageTitle>
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3">Gestión de Recursos</h1>
+                <button class="btn btn-primary" @onclick="ViewModel.CreateNew">
+                    <i class="bi bi-plus-circle"></i> Crear Nuevo
+                </button>
+            </div>
+
+            <!-- Contador de ejemplo -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <p class="mb-2">Contador actual: <strong>@ViewModel.CurrentCount</strong></p>
+                    <button class="btn btn-secondary btn-sm" @onclick="ViewModel.IncrementCount">
+                        <i class="bi bi-plus"></i> Incrementar
+                    </button>
+                </div>
+            </div>
+
+            @if (ViewModel.IsBusy)
+            {
+                <div class="text-center">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Cargando...</span>
+                    </div>
+                    <p class="mt-2">Cargando recursos...</p>
+                </div>
+            }
+            else if (!ViewModel.HasRecursos)
+            {
+                <div class="alert alert-info" role="alert">
+                    <h4 class="alert-heading">No hay recursos registrados</h4>
+                    <p>Aún no se han registrado recursos en el sistema.</p>
+                    <hr>
+                    <p class="mb-0">
+                        <button class="btn btn-primary" @onclick="ViewModel.CreateNew">Crear primer recurso</button>
+                    </p>
+                </div>
+            }
+            else
+            {
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Lista de Recursos (@ViewModel.TotalRecursos)</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Clave</th>
+                                        <th>Descripción</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var recurso in ViewModel.Recursos!)
+                                    {
+                                        <tr>
+                                            <td>@recurso.Id</td>
+                                            <td><code>@recurso.Clave</code></td>
+                                            <td>@recurso.Descripcion</td>
+                                            <td>
+                                                <div class="btn-group" role="group">
+                                                    <button class="btn btn-sm btn-outline-primary" @onclick="() => ViewModel.EditRecurso(recurso.Id)" title="Editar">
+                                                        <i class="bi bi-pencil"></i> Editar
+                                                    </button>
+                                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteRecurso(recurso.Id)" title="Eliminar">
+                                                        <i class="bi bi-trash"></i> Eliminar
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            @if (ViewModel.HasError)
+            {
+                <div class="alert alert-danger mt-3" role="alert">
+                    @ViewModel.ErrorMessage
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        await ViewModel.LoadRecursosAsync();
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    private async Task DeleteRecurso(int id)
+    {
+        if (!await JS.InvokeAsync<bool>("confirm", "¿Está seguro de que desea eliminar este recurso?"))
+            return;
+
+        await ViewModel.DeleteRecursoAsync(id);
+    }
+
+    public void Dispose()
+    {
+        if (ViewModel != null)
+        {
+            ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        }
+    }
+} 

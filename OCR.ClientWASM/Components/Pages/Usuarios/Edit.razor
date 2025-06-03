@@ -1,0 +1,193 @@
+@page "/usuarios/edit/{Id:int}"
+@inject UsuarioEditViewModel ViewModel
+@inject IJSRuntime JSRuntime
+@implements IDisposable
+
+<PageTitle>Editar Usuario - OCR Sistema</PageTitle>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3">Editar Usuario</h1>
+                <button class="btn btn-secondary" @onclick="ViewModel.NavigateToUsersList">
+                    <i class="bi bi-arrow-left"></i> Volver
+                </button>
+            </div>
+
+            @if (ViewModel.IsBusy)
+            {
+                <div class="text-center">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Cargando...</span>
+                    </div>
+                    <p class="mt-2">Cargando información del usuario...</p>
+                </div>
+            }
+            else if (ViewModel.IsUserNotFound)
+            {
+                <div class="alert alert-danger" role="alert">
+                    <h4 class="alert-heading">Usuario no encontrado</h4>
+                    <p>No se pudo encontrar el usuario con ID @Id.</p>
+                    <hr>
+                    <p class="mb-0">
+                        <button class="btn btn-primary" @onclick="ViewModel.NavigateToUsersList">Volver a la lista</button>
+                    </p>
+                </div>
+            }
+            else if (ViewModel.UsuarioModel != null)
+            {
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Información del Usuario</h5>
+                        <small class="text-muted">ID: @Id</small>
+                    </div>
+                    <div class="card-body">
+                        <EditForm Model="@ViewModel.UsuarioModel" OnValidSubmit="@ViewModel.SaveUserAsync">
+                            <DataAnnotationsValidator />
+                            <ValidationSummary class="text-danger" />
+
+                            <!-- Información Personal -->
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <h6 class="text-primary">Información Personal</h6>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="nombre" class="form-label">Nombre:</label>
+                                    <InputText id="nombre" @bind-Value="ViewModel.UsuarioModel.Nombre" class="form-control" placeholder="Nombre del usuario" />
+                                    <ValidationMessage For="@(() => ViewModel.UsuarioModel.Nombre)" class="text-danger" />
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="apellido" class="form-label">Apellido:</label>
+                                    <InputText id="apellido" @bind-Value="ViewModel.UsuarioModel.Apellido" class="form-control" placeholder="Apellido del usuario" />
+                                    <ValidationMessage For="@(() => ViewModel.UsuarioModel.Apellido)" class="text-danger" />
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="email" class="form-label">Email:</label>
+                                <InputText id="email" @bind-Value="ViewModel.UsuarioModel.Email" class="form-control" placeholder="usuario@empresa.com" />
+                                <ValidationMessage For="@(() => ViewModel.UsuarioModel.Email)" class="text-danger" />
+                            </div>
+
+                            <!-- Configuración -->
+                            <div class="row mb-3 mt-4">
+                                <div class="col-12">
+                                    <h6 class="text-primary">Configuración</h6>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="form-check">
+                                    <InputCheckbox id="activo" @bind-Value="ViewModel.UsuarioModel.Activo" class="form-check-input" />
+                                    <label class="form-check-label" for="activo">
+                                        Usuario activo
+                                    </label>
+                                </div>
+                                <small class="form-text text-muted">Los usuarios inactivos no podrán iniciar sesión</small>
+                            </div>
+
+                            <!-- Información de solo lectura -->
+                            <div class="row mb-3 mt-4">
+                                <div class="col-12">
+                                    <h6 class="text-primary">Información del Sistema</h6>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Fecha de Creación:</label>
+                                    <input type="text" class="form-control" value="@ViewModel.UsuarioModel.FechaCreacion.ToString("dd/MM/yyyy HH:mm")" readonly />
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Último Acceso:</label>
+                                    <input type="text" class="form-control" value="@(ViewModel.UsuarioModel.UltimoAcceso?.ToString("dd/MM/yyyy HH:mm") ?? "Nunca")" readonly />
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Organización:</label>
+                                <input type="text" class="form-control" value="@ViewModel.UsuarioModel.TenantNombre" readonly />
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Roles Asignados:</label>
+                                <div class="border p-3 rounded bg-light">
+                                    @if (ViewModel.UsuarioModel.Roles.Any())
+                                    {
+                                        @foreach (var rol in ViewModel.UsuarioModel.Roles)
+                                        {
+                                            <span class="badge bg-info me-1">@rol</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Sin roles asignados</span>
+                                    }
+                                </div>
+                                <small class="form-text text-muted">
+                                    <button type="button" class="btn btn-link p-0" @onclick="ViewModel.NavigateToManageRoles">Gestionar roles</button>
+                                </small>
+                            </div>
+
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary btn-lg" disabled="@ViewModel.IsSaving">
+                                    @if (ViewModel.IsSaving)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                        <span>Guardando cambios...</span>
+                                    }
+                                    else
+                                    {
+                                        <span><i class="bi bi-check-circle"></i> Guardar cambios</span>
+                                    }
+                                </button>
+                                <button type="button" class="btn btn-secondary" @onclick="ViewModel.NavigateToUsersList">Cancelar</button>
+                            </div>
+                        </EditForm>
+
+                        @if (ViewModel.HasError)
+                        {
+                            <div class="alert alert-danger mt-3" role="alert">
+                                @ViewModel.ErrorMessage
+                            </div>
+                        }
+
+                        @if (ViewModel.HasSuccess)
+                        {
+                            <div class="alert alert-success mt-3" role="alert">
+                                @ViewModel.SuccessMessage
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        await ViewModel.LoadUserAsync(Id);
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        if (ViewModel != null)
+        {
+            ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        }
+    }
+} 

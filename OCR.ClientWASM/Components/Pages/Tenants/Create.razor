@@ -1,0 +1,109 @@
+@page "/tenants/create"
+@inject TenantCreateViewModel ViewModel
+@inject IJSRuntime JSRuntime
+@implements IDisposable
+
+<PageTitle>Crear Organización - OCR Sistema</PageTitle>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3">Crear Nueva Organización</h1>
+                <button class="btn btn-secondary" @onclick="ViewModel.NavigateToTenantsList">
+                    <i class="bi bi-arrow-left"></i> Volver
+                </button>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Información de la Organización</h5>
+                </div>
+                <div class="card-body">
+                    <EditForm Model="@ViewModel.TenantModel" OnValidSubmit="@ViewModel.CreateTenantAsync">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary class="text-danger" />
+
+                        <div class="mb-3">
+                            <label for="nombre" class="form-label">Nombre de la Organización:</label>
+                            <InputText id="nombre" @bind-Value="ViewModel.TenantModel.Nombre" class="form-control" placeholder="Ej: Mi Empresa S.A." />
+                            <ValidationMessage For="@(() => ViewModel.TenantModel.Nombre)" class="text-danger" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="clave" class="form-label">Clave de Organización:</label>
+                            <InputText id="clave" @bind-Value="ViewModel.TenantModel.Clave" class="form-control" placeholder="Ej: mi-empresa" />
+                            <small class="form-text text-muted">Solo letras minúsculas, números y guiones. Se usará en URLs.</small>
+                            <ValidationMessage For="@(() => ViewModel.TenantModel.Clave)" class="text-danger" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="descripcion" class="form-label">Descripción:</label>
+                            <InputTextArea id="descripcion" @bind-Value="ViewModel.TenantModel.Descripcion" class="form-control" rows="3" placeholder="Breve descripción de la organización" />
+                            <ValidationMessage For="@(() => ViewModel.TenantModel.Descripcion)" class="text-danger" />
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <InputCheckbox id="activo" @bind-Value="ViewModel.TenantModel.Activo" class="form-check-input" />
+                                <label class="form-check-label" for="activo">
+                                    Organización activa
+                                </label>
+                            </div>
+                            <small class="form-text text-muted">Las organizaciones inactivas no podrán acceder al sistema</small>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg" disabled="@ViewModel.IsCreating">
+                                @if (ViewModel.IsCreating)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                    <span>Creando organización...</span>
+                                }
+                                else
+                                {
+                                    <span><i class="bi bi-check-circle"></i> Crear Organización</span>
+                                }
+                            </button>
+                            <button type="button" class="btn btn-secondary" @onclick="ViewModel.NavigateToTenantsList">Cancelar</button>
+                        </div>
+                    </EditForm>
+
+                    @if (ViewModel.HasError)
+                    {
+                        <div class="alert alert-danger mt-3" role="alert">
+                            @ViewModel.ErrorMessage
+                        </div>
+                    }
+
+                    @if (ViewModel.HasSuccess)
+                    {
+                        <div class="alert alert-success mt-3" role="alert">
+                            @ViewModel.SuccessMessage
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        if (ViewModel != null)
+        {
+            ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        }
+    }
+} 

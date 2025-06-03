@@ -1,0 +1,10 @@
+@page "/usuarios/create"
+@inject NavigationManager NavigationManager
+
+@code {
+    protected override void OnInitialized()
+    {
+        // Redirigir a la página de registro de usuario
+        NavigationManager.NavigateTo("/registro-usuario");
+    }
+}

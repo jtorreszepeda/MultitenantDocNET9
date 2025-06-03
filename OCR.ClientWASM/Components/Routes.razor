@@ -1,0 +1,43 @@
+﻿@using OCR.ClientWASM.Components.Auth
+
+<Router AppAssembly="typeof(Program).Assembly">
+    <Found Context="routeData">
+        <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
+            <NotAuthorized>
+                @if (context.User.Identity?.IsAuthenticated != true)
+                {
+                    <RedirectToLogin />
+                }
+                else
+                {
+                    <div class="alert alert-danger" role="alert">
+                        <h4 class="alert-heading">Acceso Denegado</h4>
+                        <p>No tienes permisos para acceder a esta página.</p>
+                        <hr>
+                        <p class="mb-0">Contacta al administrador si crees que esto es un error.</p>
+                    </div>
+                }
+            </NotAuthorized>
+            <Authorizing>
+                <div class="d-flex justify-content-center align-items-center" style="height: 50vh;">
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status"> <span
+                                class="visually-hidden">Verificando permisos...</span> </div>
+                        <p class="mt-2">Verificando permisos...</p>
+                    </div>
+                </div>
+            </Authorizing>
+        </AuthorizeRouteView>
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <PageTitle>Página no encontrada</PageTitle>
+        <LayoutView Layout="typeof(Layout.MainLayout)">
+            <div class="alert alert-warning" role="alert">
+                <h4 class="alert-heading">Página no encontrada</h4>
+                <p>La página que buscas no existe.</p>
+                <hr> <a href="/" class="btn btn-primary">Volver al inicio</a>
+            </div>
+        </LayoutView>
+    </NotFound>
+</Router>

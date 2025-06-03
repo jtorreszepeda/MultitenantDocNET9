@@ -1,0 +1,102 @@
+﻿@page "/"
+@attribute [Authorize]
+@inject HomeViewModel ViewModel
+
+<PageTitle>Inicio - Sistema OCR</PageTitle>
+
+<div class="container-fluid">
+    @if (ViewModel.IsBusy)
+    {
+        <div class="d-flex justify-content-center align-items-center" style="min-height: 200px;">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Cargando...</span>
+            </div>
+        </div>
+    }
+    else
+    {
+        @if (ViewModel.HasError)
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                @ViewModel.ErrorMessage
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+        <div class="row">
+            <div class="col-12">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h1 class="h3 mb-1">¡Bienvenido al Sistema OCR!</h1>
+                        <p class="text-muted mb-0">Panel principal del sistema</p>
+                    </div>
+                    <div class="text-end">
+                        @if (ViewModel.IsAuthenticated)
+                        {
+                            <p class="mb-0"><strong>Usuario:</strong> @ViewModel.UserName</p>
+                            <p class="mb-0 text-muted"><strong>Organización:</strong> @ViewModel.TenantName</p>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            @foreach (var card in ViewModel.DashboardCards)
+            {
+                <div class="col-md-6 col-lg-3 mb-4">
+                    <div class="card border-@card.Color">
+                        <div class="card-body text-center">
+                            <i class="@card.Icon fa-3x text-@card.Color mb-3"></i>
+                            <h5 class="card-title">@card.Title</h5>
+                            <p class="card-text">@card.Description</p>
+                            <a href="@card.Url" class="btn btn-@card.Color">
+                                @(card.Title.Contains("Procesar") ? "Ir a" : "Ver") @(card.Title.Replace("Gestión de ", "").Replace("Procesar ", ""))
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Información del Sistema</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6>Características principales:</h6>
+                                <ul class="list-unstyled">
+                                    <li><i class="fas fa-check text-success me-2"></i>Procesamiento OCR avanzado</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Gestión multitenancy</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Autenticación segura</li>
+                                    <li><i class="fas fa-check text-success me-2"></i>Control de acceso basado en roles</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <h6>Tecnologías utilizadas:</h6>
+                                <ul class="list-unstyled">
+                                    <li><i class="fab fa-microsoft text-primary me-2"></i>.NET 9</li>
+                                    <li><i class="fas fa-code text-info me-2"></i>Blazor WebAssembly</li>
+                                    <li><i class="fas fa-database text-warning me-2"></i>Entity Framework Core</li>
+                                    <li><i class="fas fa-shield-alt text-success me-2"></i>JWT Authentication</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        await ViewModel.InitializeAsync();
+    }
+}

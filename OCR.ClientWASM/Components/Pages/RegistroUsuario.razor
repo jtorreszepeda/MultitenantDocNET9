@@ -1,0 +1,174 @@
+@page "/registro-usuario"
+@inject RegistroUsuarioViewModel ViewModel
+
+<PageTitle>Registrar Usuario - OCR Sistema</PageTitle>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="text-center mb-4">
+                <h1 class="h3 mb-3 font-weight-normal">Registrar Nuevo Usuario</h1>
+                <p class="lead">Agregue un nuevo usuario a su organización</p>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">Registrar Nuevo Usuario</h4>
+                    <small class="text-muted">Agregue un nuevo usuario a la organización</small>
+                </div>
+                <div class="card-body">
+                    <EditForm Model="@ViewModel.RegistroModel" OnValidSubmit="@HandleValidSubmit">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary class="text-danger" />
+
+                        <!-- Información Personal -->
+                        <div class="row mb-3">
+                            <div class="col-12">
+                                <h5 class="text-primary">Información Personal</h5>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="nombre" class="form-label">Nombre:</label>
+                                <InputText id="nombre" @bind-Value="ViewModel.Nombre" class="form-control" placeholder="Nombre del usuario" />
+                                <ValidationMessage For="@(() => ViewModel.RegistroModel.Nombre)" class="text-danger" />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="apellido" class="form-label">Apellido:</label>
+                                <InputText id="apellido" @bind-Value="ViewModel.Apellido" class="form-control" placeholder="Apellido del usuario" />
+                                <ValidationMessage For="@(() => ViewModel.RegistroModel.Apellido)" class="text-danger" />
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email:</label>
+                            <InputText id="email" @bind-Value="ViewModel.Email" class="form-control" placeholder="usuario@empresa.com" />
+                            <ValidationMessage For="@(() => ViewModel.RegistroModel.Email)" class="text-danger" />
+                        </div>
+
+                        <!-- Credenciales -->
+                        <div class="row mb-3 mt-4">
+                            <div class="col-12">
+                                <h5 class="text-primary">Credenciales de Acceso</h5>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="password" class="form-label">Contraseña:</label>
+                                <InputText id="password" type="password" @bind-Value="ViewModel.Password" class="form-control" placeholder="Mínimo 8 caracteres" />
+                                <ValidationMessage For="@(() => ViewModel.RegistroModel.Password)" class="text-danger" />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="passwordConfirm" class="form-label">Confirmar Contraseña:</label>
+                                <InputText id="passwordConfirm" type="password" @bind-Value="ViewModel.PasswordConfirm" class="form-control" placeholder="Repetir contraseña" />
+                                <ValidationMessage For="@(() => ViewModel.RegistroModel.PasswordConfirm)" class="text-danger" />
+                            </div>
+                        </div>
+
+                        <!-- Configuración -->
+                        <div class="row mb-3 mt-4">
+                            <div class="col-12">
+                                <h5 class="text-primary">Configuración</h5>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <InputCheckbox id="activo" @bind-Value="ViewModel.Activo" class="form-check-input" />
+                                <label class="form-check-label" for="activo">
+                                    Usuario activo
+                                </label>
+                            </div>
+                            <small class="form-text text-muted">Los usuarios inactivos no podrán iniciar sesión</small>
+                        </div>
+
+                        @if (ViewModel.IsLoadingRoles)
+                        {
+                            <div class="mb-3">
+                                <div class="d-flex align-items-center">
+                                    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                    <span>Cargando roles disponibles...</span>
+                                </div>
+                            </div>
+                        }
+                        else if (ViewModel.RolesDisponibles != null && ViewModel.RolesDisponibles.Any())
+                        {
+                            <div class="mb-3">
+                                <label class="form-label">Roles asignados:</label>
+                                <div class="border p-3 rounded">
+                                    @foreach (var rol in ViewModel.RolesDisponibles)
+                                    {
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" 
+                                                   id="rol_@rol.Id" 
+                                                   checked="@ViewModel.IsRoleSelected(rol.Id)"
+                                                   @onchange="@((e) => ViewModel.ToggleRole(rol.Id, (bool)e.Value))" />
+                                            <label class="form-check-label" for="rol_@rol.Id">
+                                                @rol.Nombre
+                                                @if (!string.IsNullOrEmpty(rol.Descripcion))
+                                                {
+                                                    <small class="text-muted"> - @rol.Descripcion</small>
+                                                }
+                                            </label>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-lg" disabled="@(!ViewModel.CanRegister)">
+                                @if (ViewModel.IsRegistering)
+                                {
+                                    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                    <span>Registrando usuario...</span>
+                                }
+                                else
+                                {
+                                    <span>Registrar Usuario</span>
+                                }
+                            </button>
+                        </div>
+                    </EditForm>
+
+                    @if (ViewModel.HasError)
+                    {
+                        <div class="alert alert-danger mt-3" role="alert">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            @ViewModel.ErrorMessage
+                        </div>
+                    }
+
+                    @if (ViewModel.HasSuccess)
+                    {
+                        <div class="alert alert-success mt-3" role="alert">
+                            <i class="fas fa-check-circle me-2"></i>
+                            @ViewModel.SuccessMessage
+                        </div>
+                    }
+                </div>
+            </div>
+            
+            <div class="mt-3 text-center">
+                <button class="btn btn-secondary" @onclick="ViewModel.NavigateToUsersList">
+                    Volver a la lista de usuarios
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        await ViewModel.InitializeAsync();
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        await ViewModel.RegisterUserAsync();
+    }
+} 
+} 

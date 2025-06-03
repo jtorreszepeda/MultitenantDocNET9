@@ -1,0 +1,28 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace OCR.Shared.DTOs
+{
+    public class UsuarioModel
+    {
+        public int Id { get; set; }
+
+        [Required(ErrorMessage = "El nombre es requerido")]
+        [StringLength(50, ErrorMessage = "El nombre no puede exceder 50 caracteres")]
+        public string Nombre { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "El apellido es requerido")]
+        [StringLength(50, ErrorMessage = "El apellido no puede exceder 50 caracteres")]
+        public string Apellido { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "El email es requerido")]
+        [EmailAddress(ErrorMessage = "Formato de email inválido")]
+        public string Email { get; set; } = string.Empty;
+
+
+        public bool Activo { get; set; } = true;
+        public DateTime FechaCreacion { get; set; } = DateTime.Now;
+        public DateTime? UltimoAcceso { get; set; }
+        public string TenantNombre { get; set; } = string.Empty;
+        public List<string> Roles { get; set; } = new();
+    }
+} 

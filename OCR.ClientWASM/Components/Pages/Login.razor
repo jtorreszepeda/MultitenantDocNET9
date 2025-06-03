@@ -1,0 +1,43 @@
+@page "/login"
+@inject LoginViewModel ViewModel
+@implements IDisposable
+
+<PageTitle>Iniciar Sesión - OCR Sistema</PageTitle>
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-4">
+            <div class="text-center mb-4">
+                <h1 class="h3 mb-3 font-weight-normal">Sistema OCR</h1>
+                <p class="lead">Ingrese sus credenciales para acceder al sistema</p>
+            </div>
+            
+            <LoginFormMVVM ViewModel="@ViewModel" />
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    [SupplyParameterFromQuery]
+    public string? ReturnUrl { get; set; }
+
+    protected override void OnInitialized()
+    {
+        ViewModel.ReturnUrl = ReturnUrl;
+        ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        if (ViewModel != null)
+        {
+            ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        }
+    }
+} 

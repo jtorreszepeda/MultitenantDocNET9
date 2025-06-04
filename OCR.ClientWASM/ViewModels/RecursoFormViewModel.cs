@@ -127,6 +127,15 @@ namespace OCR.ClientWASM.ViewModels
             NavigateToRecursosList();
         }
 
+        public override void ResetForm()
+        {
+            base.ResetForm();
+            RecursoId = null;
+            Recurso = new RecursoModel();
+            IsSaving = false;
+            PageTitle = "Crear Recurso";
+        }
+
         #endregion
     }
 }

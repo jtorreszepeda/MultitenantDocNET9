@@ -45,6 +45,35 @@ namespace OCR.ClientWASM.ViewModels
             set => SetProperty(ref _successMessage, value);
         }
 
+        // Nuevas propiedades para gestión de roles
+        private List<RolModel> _availableRoles = new();
+        public List<RolModel> AvailableRoles
+        {
+            get => _availableRoles;
+            set => SetProperty(ref _availableRoles, value);
+        }
+
+        private bool _showRoleManagement;
+        public bool ShowRoleManagement
+        {
+            get => _showRoleManagement;
+            set => SetProperty(ref _showRoleManagement, value);
+        }
+
+        private bool _isLoadingRoles;
+        public bool IsLoadingRoles
+        {
+            get => _isLoadingRoles;
+            set => SetProperty(ref _isLoadingRoles, value);
+        }
+
+        private bool _isSavingRoles;
+        public bool IsSavingRoles
+        {
+            get => _isSavingRoles;
+            set => SetProperty(ref _isSavingRoles, value);
+        }
+
         public bool HasSuccess => !string.IsNullOrEmpty(SuccessMessage);
 
         public bool IsUserNotFound => !IsBusy && UsuarioModel == null && !HasError;
@@ -73,7 +102,7 @@ namespace OCR.ClientWASM.ViewModels
                         Email = usuario.Email,
                         Activo = usuario.Activo,
                         FechaCreacion = usuario.FechaCreacion,
-                        UltimoAcceso = usuario.UltimoAcceso,
+                        FechaModificacion = usuario.FechaModificacion,
                         TenantNombre = usuario.TenantNombre,
                         Roles = usuario.Roles
                     };
@@ -100,13 +129,22 @@ namespace OCR.ClientWASM.ViewModels
                 ErrorMessage = string.Empty;
                 SuccessMessage = string.Empty;
 
-                await _usuarioService.UpdateAsync(UsuarioModel.Id, UsuarioModel);
+                // Recargar los datos actualizados del servidor antes de mostrar
+                var usuarioActualizado = await _usuarioService.UpdateAsync(UsuarioModel.Id, UsuarioModel);
+                
+                // Actualizar el modelo con los datos más recientes del servidor
+                if (usuarioActualizado != null)
+                {
+                    UsuarioModel.FechaModificacion = usuarioActualizado.FechaModificacion;
+                    UsuarioModel.FechaCreacion = usuarioActualizado.FechaCreacion;
+                    UsuarioModel.TenantNombre = usuarioActualizado.TenantNombre;
+                    UsuarioModel.Roles = usuarioActualizado.Roles;
+                }
 
-                SuccessMessage = "¡Usuario actualizado exitosamente! Redirigiendo...";
+                SuccessMessage = "¡Usuario actualizado exitosamente!";
 
-                // Esperar un momento para mostrar el mensaje y luego navegar
+                // Esperar un momento para mostrar el mensaje
                 await Task.Delay(1500);
-                NavigateToUsersList();
             }
             catch (Exception ex)
             {
@@ -118,17 +156,127 @@ namespace OCR.ClientWASM.ViewModels
             }
         }
 
+        public async Task ToggleRoleManagementAsync()
+        {
+            if (!ShowRoleManagement)
+            {
+                await LoadAvailableRolesAsync();
+            }
+            ShowRoleManagement = !ShowRoleManagement;
+        }
+
+        private async Task LoadAvailableRolesAsync()
+        {
+            try
+            {
+                IsLoadingRoles = true;
+                ErrorMessage = string.Empty;
+
+                AvailableRoles = await _usuarioService.GetAvailableRolesAsync();
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = $"Error al cargar roles disponibles: {ex.Message}";
+            }
+            finally
+            {
+                IsLoadingRoles = false;
+            }
+        }
+
+        public async Task AssignRoleAsync(int rolId)
+        {
+            if (UsuarioModel == null) return;
+
+            try
+            {
+                IsSavingRoles = true;
+                ErrorMessage = string.Empty;
+
+                var success = await _usuarioService.AssignRoleToUserAsync(UsuarioModel.Id, rolId);
+                
+                if (success)
+                {
+                    // Recargar los datos del usuario para obtener los roles actualizados
+                    await LoadUserAsync(UsuarioModel.Id);
+                    SuccessMessage = "Rol asignado exitosamente";
+                    
+                    // Limpiar mensaje después de un tiempo
+                    await Task.Delay(2000);
+                    SuccessMessage = string.Empty;
+                }
+                else
+                {
+                    ErrorMessage = "Error al asignar el rol";
+                }
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = $"Error al asignar rol: {ex.Message}";
+            }
+            finally
+            {
+                IsSavingRoles = false;
+            }
+        }
+
+        public async Task RemoveRoleAsync(int rolId)
+        {
+            if (UsuarioModel == null) return;
+
+            try
+            {
+                IsSavingRoles = true;
+                ErrorMessage = string.Empty;
+
+                var success = await _usuarioService.RemoveRoleFromUserAsync(UsuarioModel.Id, rolId);
+                
+                if (success)
+                {
+                    // Recargar los datos del usuario para obtener los roles actualizados
+                    await LoadUserAsync(UsuarioModel.Id);
+                    SuccessMessage = "Rol removido exitosamente";
+                    
+                    // Limpiar mensaje después de un tiempo
+                    await Task.Delay(2000);
+                    SuccessMessage = string.Empty;
+                }
+                else
+                {
+                    ErrorMessage = "Error al remover el rol";
+                }
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = $"Error al remover rol: {ex.Message}";
+            }
+            finally
+            {
+                IsSavingRoles = false;
+            }
+        }
+
+        public bool UserHasRole(int rolId)
+        {
+            return UsuarioModel?.Roles?.ContainsKey(rolId) ?? false;
+        }
+
         public void NavigateToUsersList()
         {
             _navigationManager.NavigateTo("/usuarios");
         }
 
-        public void NavigateToManageRoles()
+        public override void ResetForm()
         {
-            if (UsuarioModel != null)
-            {
-                _navigationManager.NavigateTo($"/usuarios/roles/{UsuarioModel.Id}");
-            }
+            base.ResetForm();
+            UsuarioModel = null;
+            UserId = 0;
+            IsSaving = false;
+            SuccessMessage = string.Empty;
+            AvailableRoles = new List<RolModel>();
+            ShowRoleManagement = false;
+            IsLoadingRoles = false;
+            IsSavingRoles = false;
         }
 
         #endregion

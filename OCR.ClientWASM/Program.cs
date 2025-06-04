@@ -38,6 +38,7 @@ builder.Services.AddScoped<IRecursoService, RecursoService>();
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 builder.Services.AddScoped<ITenantService, TenantService>();
 builder.Services.AddScoped<IRolService, RolService>();
+builder.Services.AddScoped<IPermisoService, PermisoService>();
 
 // Registrar ViewModels
 builder.Services.AddScoped<LoginViewModel>();
@@ -51,6 +52,12 @@ builder.Services.AddScoped<TenantEditViewModel>();
 builder.Services.AddScoped<TenantCreateViewModel>();
 builder.Services.AddScoped<RecursosViewModel>();
 builder.Services.AddScoped<RecursoFormViewModel>();
+builder.Services.AddScoped<RolesIndexViewModel>();
+builder.Services.AddScoped<RolCreateViewModel>();
+builder.Services.AddScoped<RolEditViewModel>();
+builder.Services.AddScoped<PermisosIndexViewModel>();
+builder.Services.AddScoped<PermisoCreateViewModel>();
+builder.Services.AddScoped<PermisoEditViewModel>();
 
 var app = builder.Build();
 

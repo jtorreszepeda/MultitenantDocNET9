@@ -51,5 +51,14 @@ namespace OCR.ClientWASM.ViewModels
             ErrorMessage = string.Empty;
             SuccessMessage = string.Empty;
         }
+
+        /// <summary>
+        /// Método virtual para limpiar el formulario y restablecer el estado del ViewModel
+        /// </summary>
+        public virtual void ResetForm()
+        {
+            IsBusy = false;
+            ClearMessages();
+        }
     }
 }

@@ -91,6 +91,7 @@
 @code {
     protected override void OnInitialized()
     {
+        ViewModel.ResetForm();
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
     }
 

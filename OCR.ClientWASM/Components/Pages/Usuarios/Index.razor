@@ -12,11 +12,11 @@
                 <h1 class="h3">Gestión de Usuarios</h1>
                 <div>
                     <button class="btn btn-primary me-2" @onclick="ViewModel.CreateUser">
-                        <i class="bi bi-person-plus"></i> Nuevo Usuario
+                        Crear Usuario
                     </button>
                     <div class="btn-group" role="group">
                         <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
-                            <i class="bi bi-funnel"></i> Filtros
+                            Filtros
                         </button>
                         <ul class="dropdown-menu">
                             <li><a class="dropdown-item" href="#" @onclick="() => ViewModel.FilterByStatus(null)">Todos los usuarios</a></li>
@@ -81,7 +81,7 @@
                                         <th>Roles</th>
                                         <th>Organización</th>
                                         <th>Estado</th>
-                                        <th>Último Acceso</th>
+                                        <th>Fecha modificación</th>
                                         <th>Acciones</th>
                                     </tr>
                                 </thead>
@@ -102,12 +102,28 @@
                                             </td>
                                             <td>@usuario.Email</td>
                                             <td>
-                                                @foreach (var rol in usuario.Roles)
+                                                @if (usuario.Roles != null && usuario.Roles.Any())
                                                 {
-                                                    <span class="badge bg-info me-1">@rol.Value</span>
+                                                    @foreach (var rol in usuario.Roles)
+                                                    {
+                                                        <span class="badge bg-info me-1">@rol.Value</span>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">Sin roles asignados</span>
                                                 }
                                             </td>
-                                            <td>@usuario.TenantNombre</td>
+                                            <td>
+                                                @if (!string.IsNullOrEmpty(usuario.TenantNombre))
+                                                {
+                                                    @usuario.TenantNombre
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">Sin organización</span>
+                                                }
+                                            </td>
                                             <td>
                                                 @if (usuario.Activo)
                                                 {
@@ -119,9 +135,9 @@
                                                 }
                                             </td>
                                             <td>
-                                                @if (usuario.UltimoAcceso.HasValue)
+                                                @if (usuario.FechaModificacion.HasValue)
                                                 {
-                                                    @usuario.UltimoAcceso.Value.ToString("dd/MM/yyyy")
+                                                    @usuario.FechaModificacion.Value.ToString("dd/MM/yyyy")
                                                 }
                                                 else
                                                 {
@@ -130,17 +146,11 @@
                                             </td>
                                             <td>
                                                 <div class="btn-group" role="group">
-                                                    <button class="btn btn-sm btn-outline-primary" @onclick="() => ViewModel.EditUser(usuario.Id)" title="Editar">
-                                                        <i class="bi bi-pencil"></i>
+                                                    <button class="btn btn-sm btn-outline-primary" @onclick="() => ViewModel.EditUser(usuario.Id)">
+                                                        Editar
                                                     </button>
-                                                    <button class="btn btn-sm btn-outline-info" @onclick="() => ViewModel.ViewUserDetails(usuario.Id)" title="Ver detalles">
-                                                        <i class="bi bi-eye"></i>
-                                                    </button>
-                                                    <button class="btn btn-sm btn-outline-warning" @onclick="() => ViewModel.ManageRoles(usuario.Id)" title="Gestionar roles">
-                                                        <i class="bi bi-person-gear"></i>
-                                                    </button>
-                                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => ViewModel.ConfirmDelete(usuario)" title="Eliminar">
-                                                        <i class="bi bi-trash"></i>
+                                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => ViewModel.ConfirmDelete(usuario)">
+                                                        Eliminar
                                                     </button>
                                                 </div>
                                             </td>

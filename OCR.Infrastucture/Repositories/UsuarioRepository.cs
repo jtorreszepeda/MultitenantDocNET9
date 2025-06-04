@@ -26,28 +26,42 @@ namespace OCR.Infrastucture.Repositories
 
         public Usuario GetUsuarioById(int id)
         {
-            return _context.Set<Usuario>().Find(id);
+            return _context.Set<Usuario>()
+                .Include(u => u.UsuarioRoles)
+                    .ThenInclude(ur => ur.Rol)
+                .Include(u => u.UsuarioTenants)
+                    .ThenInclude(ut => ut.Tenant)
+                .FirstOrDefault(u => u.Id == id);
         }
 
         public Usuario GetUsuarioByEmail(string email)
         {
-            return _context.Set<Usuario>().FirstOrDefault(u => u.Email == email);
+            return _context.Set<Usuario>()
+                .Include(u => u.UsuarioRoles)
+                    .ThenInclude(ur => ur.Rol)
+                .Include(u => u.UsuarioTenants)
+                    .ThenInclude(ut => ut.Tenant)
+                .FirstOrDefault(u => u.Email == email);
         }
 
         public async Task<Usuario> GetUsuarioByEmailAsync(string email)
         {
-            return await _context.Set<Usuario>().FirstOrDefaultAsync(u => u.Email == email);
+            return await _context.Set<Usuario>()
+                .Include(u => u.UsuarioRoles)
+                    .ThenInclude(ur => ur.Rol)
+                .Include(u => u.UsuarioTenants)
+                    .ThenInclude(ut => ut.Tenant)
+                .FirstOrDefaultAsync(u => u.Email == email);
         }
 
         public IEnumerable<Usuario> GetUsuariosByTenantId(int tenantId)
         {
             return _context.Set<Usuario>()
-                .Join(_context.Set<UsuarioTenant>(),
-                    usuario => usuario.Id,
-                    ut => ut.UsuarioId,
-                    (usuario, ut) => new { Usuario = usuario, UsuarioTenant = ut })
-                .Where(x => x.UsuarioTenant.TenantId == tenantId)
-                .Select(x => x.Usuario)
+                .Include(u => u.UsuarioRoles)
+                    .ThenInclude(ur => ur.Rol)
+                .Include(u => u.UsuarioTenants)
+                    .ThenInclude(ut => ut.Tenant)
+                .Where(u => u.UsuarioTenants.Any(ut => ut.TenantId == tenantId && ut.Activo))
                 .ToList();
         }
 

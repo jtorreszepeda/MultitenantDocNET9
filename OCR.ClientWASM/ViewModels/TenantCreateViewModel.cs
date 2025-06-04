@@ -76,10 +76,11 @@ namespace OCR.ClientWASM.ViewModels
             _navigationManager.NavigateTo("/tenants");
         }
 
-        public void ResetForm()
+        public override void ResetForm()
         {
+            base.ResetForm();
             TenantModel = new TenantModel();
-            ErrorMessage = string.Empty;
+            IsCreating = false;
             SuccessMessage = string.Empty;
         }
 

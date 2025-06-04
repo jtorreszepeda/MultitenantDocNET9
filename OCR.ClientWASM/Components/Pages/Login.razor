@@ -24,6 +24,7 @@
 
     protected override void OnInitialized()
     {
+        ViewModel.ResetForm();
         ViewModel.ReturnUrl = ReturnUrl;
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
     }

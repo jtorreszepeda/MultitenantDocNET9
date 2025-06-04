@@ -25,7 +25,6 @@ namespace OCR.WebAPI.Mappers
                         .Where(ur => ur.Rol != null)
                         .ToDictionary(ur => ur.Rol.Id, ur => ur.Rol.Nombre ?? string.Empty)
                     : new Dictionary<int, string>())
-                .Ignore(dest => dest.UltimoAcceso) // Se manejará por separado en la lógica de negocio
                 .Ignore(dest => dest.Password) // Solo se usa para entrada de datos
                 .Ignore(dest => dest.PasswordConfirm); // Solo se usa para entrada de datos
 

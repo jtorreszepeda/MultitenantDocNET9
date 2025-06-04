@@ -146,10 +146,12 @@ namespace OCR.ClientWASM.ViewModels
             _navigationManager.NavigateTo("/usuarios");
         }
 
-        public void ResetForm()
+        public override void ResetForm()
         {
-            RegistroModel = new UsuarioModel();
-            ClearMessages();
+            base.ResetForm();
+            RegistroModel = new UsuarioModel();  
+            IsRegistering = false;
+            OnPropertyChanged(nameof(RegistroModel));
         }
 
         public void ToggleRole(int rolId, string rolNombre, bool isSelected)
@@ -177,7 +179,26 @@ namespace OCR.ClientWASM.ViewModels
             var validationContext = new ValidationContext(RegistroModel);
             var validationResults = new List<ValidationResult>();
 
+            // Validar campos básicos
             bool isValid = Validator.TryValidateObject(RegistroModel, validationContext, validationResults, true);
+
+            // Validaciones adicionales para registro (contraseñas obligatorias)
+            if (string.IsNullOrWhiteSpace(RegistroModel.Password))
+            {
+                validationResults.Add(new ValidationResult("La contraseña es requerida", new[] { nameof(RegistroModel.Password) }));
+                isValid = false;
+            }
+            //else if (RegistroModel.Password.Length < 8)
+            //{
+            //    validationResults.Add(new ValidationResult("La contraseña debe tener al menos 8 caracteres", new[] { nameof(RegistroModel.Password) }));
+            //    isValid = false;
+            //}
+
+            if (string.IsNullOrWhiteSpace(RegistroModel.PasswordConfirm))
+            {
+                validationResults.Add(new ValidationResult("La confirmación de contraseña es requerida", new[] { nameof(RegistroModel.PasswordConfirm) }));
+                isValid = false;
+            }
 
             if (!isValid)
             {

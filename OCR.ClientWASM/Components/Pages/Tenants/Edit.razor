@@ -128,6 +128,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        ViewModel.ResetForm();
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
         await ViewModel.LoadTenantAsync(Id);
     }

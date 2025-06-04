@@ -121,6 +121,15 @@ namespace OCR.ClientWASM.ViewModels
             _navigationManager.NavigateTo("/tenants");
         }
 
+        public override void ResetForm()
+        {
+            base.ResetForm();
+            TenantModel = null;
+            TenantId = 0;
+            IsSaving = false;
+            SuccessMessage = string.Empty;
+        }
+
         #endregion
     }
 }

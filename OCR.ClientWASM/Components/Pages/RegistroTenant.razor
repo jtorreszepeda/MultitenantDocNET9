@@ -127,6 +127,11 @@
 </div>
 
 @code {
+    protected override void OnInitialized()
+    {
+        ViewModel.ResetForm();
+    }
+
     private async Task HandleValidSubmit()
     {
         await ViewModel.RegisterTenantAsync();

@@ -1,0 +1,116 @@
+@page "/roles/edit/{RolId:int}"
+@inject RolEditViewModel ViewModel
+@using System.ComponentModel.DataAnnotations
+
+<PageTitle>Editar Rol - OCR Sistema</PageTitle>
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">
+                        <i class="bi bi-pencil me-2"></i>
+                        Editar Rol
+                    </h4>
+                </div>
+                <div class="card-body">
+                    @if (ViewModel.IsBusy)
+                    {
+                        <div class="text-center">
+                            <div class="spinner-border" role="status">
+                                <span class="visually-hidden">Cargando...</span>
+                            </div>
+                            <p class="mt-2">Cargando datos del rol...</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <EditForm Model="ViewModel.Rol" OnValidSubmit="HandleValidSubmit">
+                            <DataAnnotationsValidator />
+                            
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="nombre" class="form-label">Nombre *</label>
+                                        <InputText id="nombre" 
+                                                 class="form-control" 
+                                                 @bind-Value="ViewModel.Rol.Nombre" 
+                                                 placeholder="Nombre del rol" />
+                                        <ValidationMessage For="() => ViewModel.Rol.Nombre" class="text-danger" />
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="clave" class="form-label">Clave *</label>
+                                        <InputText id="clave" 
+                                                 class="form-control" 
+                                                 @bind-Value="ViewModel.Rol.Clave" 
+                                                 placeholder="CLAVE_ROL" />
+                                        <ValidationMessage For="() => ViewModel.Rol.Clave" class="text-danger" />
+                                        <div class="form-text">La clave debe ser única y en mayúsculas (ej: ADMIN, USER)</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="descripcion" class="form-label">Descripción *</label>
+                                <InputTextArea id="descripcion" 
+                                             class="form-control" 
+                                             rows="3"
+                                             @bind-Value="ViewModel.Rol.Descripcion" 
+                                             placeholder="Descripción detallada del rol y sus responsabilidades" />
+                                <ValidationMessage For="() => ViewModel.Rol.Descripcion" class="text-danger" />
+                            </div>
+
+                            @if (ViewModel.HasSuccess)
+                            {
+                                <div class="alert alert-success" role="alert">
+                                    <i class="bi bi-check-circle me-2"></i>
+                                    @ViewModel.SuccessMessage
+                                </div>
+                            }
+
+                            @if (ViewModel.HasError)
+                            {
+                                <div class="alert alert-danger" role="alert">
+                                    <i class="bi bi-exclamation-triangle me-2"></i>
+                                    @ViewModel.ErrorMessage
+                                </div>
+                            }
+
+                            <div class="d-flex justify-content-between">
+                                <button type="button" class="btn btn-secondary" @onclick="ViewModel.Cancel">
+                                    <i class="bi bi-arrow-left"></i> Volver
+                                </button>
+                                <button type="submit" class="btn btn-primary" disabled="@ViewModel.IsBusy">
+                                    @if (ViewModel.IsBusy)
+                                    {
+                                        <span class="spinner-border spinner-border-sm me-2"></span>
+                                    }
+                                    <i class="bi bi-check-lg me-1"></i>
+                                    Actualizar Rol
+                                </button>
+                            </div>
+                        </EditForm>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int RolId { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        ViewModel.ResetForm();
+        await ViewModel.LoadRoleAsync(RolId);
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        await ViewModel.UpdateRoleAsync();
+    }
+} 

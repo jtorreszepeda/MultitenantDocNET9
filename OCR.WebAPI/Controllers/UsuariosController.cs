@@ -173,25 +173,31 @@ namespace OCR.WebAPI.Controllers
                     return BadRequest("El ID del usuario no coincide");
                 }
 
-                // Crear nueva entidad de usuario
-                var usuario = new Usuario();
-                
-                // Usar el método específico para mapear con contraseña si se proporciona
-                if (!string.IsNullOrEmpty(usuarioDto.Password))
+                // Obtener el usuario existente
+                var usuarioExistente = usuarioInteractor.GetUsuarioById(id);
+                if (usuarioExistente == null)
                 {
-                    DtoToEntityMappingConfig.MapUsuarioWithPassword(passwordHasher, usuarioDto, usuario);
+                    return NotFound($"Usuario con ID {id} no encontrado");
                 }
-                else
-                {
-                    // Si no hay contraseña nueva, usar mapeo básico
-                    usuarioDto.Adapt(usuario);
-                    // Asegurar que las fechas estén en UTC
-                    usuario.FechaModificacion = DateTime.UtcNow;
-                }
-                
-                await usuarioInteractor.UpdateUsuario(usuario);
 
-                var usuarioResponse = usuario.Adapt<UsuarioModel>();
+                // Actualizar solo los campos editables
+                usuarioExistente.Nombre = usuarioDto.Nombre;
+                usuarioExistente.Apellido = usuarioDto.Apellido;
+                usuarioExistente.Email = usuarioDto.Email;
+                usuarioExistente.Activo = usuarioDto.Activo;
+                usuarioExistente.FechaModificacion = DateTime.UtcNow;
+
+                // Solo actualizar contraseña si se proporciona
+                if (!string.IsNullOrWhiteSpace(usuarioDto.Password))
+                {
+                    var (hash, salt) = passwordHasher.HashPassword(usuarioDto.Password);
+                    usuarioExistente.PasswordHash = hash;
+                    usuarioExistente.PasswordSalt = salt;
+                }
+                
+                await usuarioInteractor.UpdateUsuario(usuarioExistente);
+
+                var usuarioResponse = usuarioExistente.Adapt<UsuarioModel>();
                 return Ok(usuarioResponse);
             }
             catch (Exception ex)

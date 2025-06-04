@@ -173,5 +173,86 @@ namespace OCR.ClientWASM.Services
                 return false;
             }
         }
+
+        // Implementación de nuevos métodos para gestión de roles
+        public async Task<List<RolModel>> GetAvailableRolesAsync()
+        {
+            try
+            {
+                var response = await _httpClient.GetAsync("/api/roles/available");
+                response.EnsureSuccessStatusCode();
+
+                var json = await response.Content.ReadAsStringAsync();
+                var roles = JsonSerializer.Deserialize<List<RolModel>>(json, new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                });
+
+                return roles ?? new List<RolModel>();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error obteniendo roles disponibles");
+                return new List<RolModel>();
+            }
+        }
+
+        public async Task<List<RolModel>> GetUserRolesAsync(int usuarioId)
+        {
+            try
+            {
+                var response = await _httpClient.GetAsync($"/api/usuarios/roles/{usuarioId}");
+                response.EnsureSuccessStatusCode();
+
+                var json = await response.Content.ReadAsStringAsync();
+                var roles = JsonSerializer.Deserialize<List<RolModel>>(json, new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                });
+
+                return roles ?? new List<RolModel>();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error obteniendo roles del usuario {UsuarioId}", usuarioId);
+                return new List<RolModel>();
+            }
+        }
+
+        public async Task<bool> AssignRoleToUserAsync(int usuarioId, int rolId)
+        {
+            try
+            {
+                var request = new { UsuarioId = usuarioId, RolId = rolId };
+                var json = JsonSerializer.Serialize(request);
+                var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+                var response = await _httpClient.PostAsync("/api/usuarios/asignar-rol", content);
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error asignando rol {RolId} a usuario {UsuarioId}", rolId, usuarioId);
+                return false;
+            }
+        }
+
+        public async Task<bool> RemoveRoleFromUserAsync(int usuarioId, int rolId)
+        {
+            try
+            {
+                var request = new { UsuarioId = usuarioId, RolId = rolId };
+                var json = JsonSerializer.Serialize(request);
+                var content = new StringContent(json, Encoding.UTF8, "application/json");
+
+                var response = await _httpClient.PostAsync("/api/usuarios/remover-rol", content);
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error removiendo rol {RolId} de usuario {UsuarioId}", rolId, usuarioId);
+                return false;
+            }
+        }
     }
 }

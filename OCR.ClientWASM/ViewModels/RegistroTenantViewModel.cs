@@ -83,10 +83,12 @@ namespace OCR.ClientWASM.ViewModels
             _navigationManager.NavigateTo("/login");
         }
 
-        public void ResetForm()
+        public override void ResetForm()
         {
+            base.ResetForm();
             RegistroModel = new TenantRegistroModel();
-            ClearMessages();
+            IsRegistering = false;
+            OnPropertyChanged(nameof(RegistroModel));
         }
 
         private bool ValidateModel()

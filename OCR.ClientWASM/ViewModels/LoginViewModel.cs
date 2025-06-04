@@ -85,6 +85,14 @@ namespace OCR.ClientWASM.ViewModels
             OnPropertyChanged(nameof(LoginDto));
             ((AsyncRelayCommand)LoginCommand).NotifyCanExecuteChanged();
         }
+
+        public override void ResetForm()
+        {
+            base.ResetForm();
+            LoginDto = new LoginDto();
+            OnPropertyChanged(nameof(LoginDto));
+            ((AsyncRelayCommand)LoginCommand).NotifyCanExecuteChanged();
+        }
     }
 
     // Implementación simple de ICommand para async

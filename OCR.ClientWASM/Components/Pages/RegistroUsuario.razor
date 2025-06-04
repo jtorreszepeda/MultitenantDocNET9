@@ -163,6 +163,7 @@
 @code {
     protected override async Task OnInitializedAsync()
     {
+        ViewModel.ResetForm();
         await ViewModel.InitializeAsync();
     }
 

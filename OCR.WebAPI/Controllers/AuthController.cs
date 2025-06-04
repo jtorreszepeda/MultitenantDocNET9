@@ -44,6 +44,7 @@ namespace OCR.WebAPI.Controllers
                 }
 
                 var roles = await _authInteractor.ObtenerRolesUsuario(usuario.Id);
+                
                 var permisos = await _authInteractor.ObtenerPermisosUsuario(usuario.Id);
                 var tenants = await _authInteractor.ObtenerTenantsUsuario(usuario.Id);
 
@@ -72,7 +73,7 @@ namespace OCR.WebAPI.Controllers
                         Id = tenantActual.Id,
                         Nombre = tenantActual.Nombre
                     },
-                    Roles = roles.Select(r => r.Clave).ToList(),
+                    Roles = roles.ToDictionary(r => r.Id, r => r.Nombre),
                     Permisos = permisos.Select(p => p.Clave).ToList(),
                     ExpiresAt = DateTime.UtcNow.AddMinutes(480), // 8 horas
                     Success = true,

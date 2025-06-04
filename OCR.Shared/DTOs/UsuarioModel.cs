@@ -23,6 +23,14 @@ namespace OCR.Shared.DTOs
         public DateTime FechaCreacion { get; set; } = DateTime.Now;
         public DateTime? UltimoAcceso { get; set; }
         public string TenantNombre { get; set; } = string.Empty;
-        public List<string> Roles { get; set; } = new();
+        public Dictionary<int, string> Roles { get; set; } = new();
+
+        [Required(ErrorMessage = "La contraseña es requerida")]
+        // Todo: Uncomment and adjust the password validation as needed
+        //[StringLength(100, MinimumLength = 8, ErrorMessage = "La contraseña debe tener entre 8 y 100 caracteres")]
+        public string Password { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "La confirmación de contraseña es requerida")]
+        public string PasswordConfirm { get; set; } = string.Empty;
     }
 } 

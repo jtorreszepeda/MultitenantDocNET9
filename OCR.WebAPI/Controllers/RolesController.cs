@@ -55,6 +55,26 @@ namespace OCR.WebAPI.Controllers
             }
         }
 
+        [HttpGet("available")]
+        public ActionResult<IEnumerable<RolModel>> GetAvailableRoles()
+        {
+            try
+            {
+                // Por ahora devolver todos los roles excepto SUPERADMIN
+                // En el futuro se puede filtrar según el contexto del tenant y permisos del usuario
+                var roles = rolInteractor.GetRoles()
+                    .Where(r => r.Clave != "SUPERADMIN") // Evitar que usuarios normales asignen SUPERADMIN
+                    .ToList();
+                
+                var rolesDto = roles.Adapt<List<RolModel>>();
+                return Ok(rolesDto);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest($"Error al obtener roles disponibles: {ex.Message}");
+            }
+        }
+
         [HttpGet("{id}")]
         public ActionResult<RolModel> GetRolById(int id)
         {

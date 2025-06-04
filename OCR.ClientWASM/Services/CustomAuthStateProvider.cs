@@ -55,7 +55,7 @@ namespace OCR.ClientWASM.Services
 
         public async Task MarkUserAsAuthenticated(UsuarioModel user)
         {
-            var claims = new List<Claim> { new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()), new Claim(ClaimTypes.Name, user.Nombre), new Claim(ClaimTypes.Email, user.Email), new Claim("tenant", user.TenantNombre) }; if (user.Roles != null && user.Roles.Count > 0) { foreach (var rol in user.Roles) { claims.Add(new Claim(ClaimTypes.Role, rol)); } }
+            var claims = new List<Claim> { new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()), new Claim(ClaimTypes.Name, user.Nombre), new Claim(ClaimTypes.Email, user.Email), new Claim("tenant", user.TenantNombre) }; if (user.Roles != null && user.Roles.Count > 0) { foreach (var rol in user.Roles) { claims.Add(new Claim(ClaimTypes.Role, rol.Value)); } }
 
             var identity = new ClaimsIdentity(claims, "jwt");
             var principal = new ClaimsPrincipal(identity);

@@ -193,6 +193,25 @@ La tarea 2.1 se pasa para otra fase como 4.1
   - Proyecto: `OCR.Application/Implementaciones/UsuarioInteractor.cs`
   - Descripción: Implementar IUsuarioInteractor
 
+- [x] **3.3.2.1** ✅ **SOLUCIONADO: Registro de Usuarios con Asignación Automática de Roles y Tenants**
+
+  - **Problema**: Los usuarios se creaban sin relaciones con roles ni tenants
+  - **Solución**: Implementado método `CreateUsuarioConRolesYTenant` en `UsuarioInteractor`
+  - **Archivos modificados**:
+    - `OCR.Application/Interfaces/IUsuarioInteractor.cs` - Nuevo método
+    - `OCR.Application/Implementaciones/UsuarioInteractor.cs` - Implementación completa
+    - `OCR.WebAPI/Controllers/UsuariosController.cs` - Lógica mejorada con contexto de tenant
+    - `OCR.WebAPI/Controllers/RolesController.cs` - Endpoint `/available` agregado
+    - `OCR.UnitTests/Application/UsuarioInteractorTests.cs` - Pruebas actualizadas
+  - **Características**:
+    - ✅ Asignación automática de roles especificados desde frontend
+    - ✅ Asignación automática de tenant del contexto de usuario autenticado
+    - ✅ Rol por defecto `USUARIO_OPERADOR` si no se especifican roles
+    - ✅ Validaciones robustas (email único, tenant activo, roles existentes)
+    - ✅ Transacciones atómicas con UnitOfWork
+    - ✅ 69 pruebas unitarias pasando sin regresiones
+  - **Documentación**: `SOLUCION_REGISTRO_USUARIOS.md`
+
 - [x] **3.3.3** Crear `RolInteractor`
 
   - Proyecto: `OCR.Application/Implementaciones/RolInteractor.cs`

@@ -59,7 +59,7 @@ namespace OCR.ClientWASM.Services
             }
         }
 
-        public async Task<UsuarioModel> CreateAsync(UsuarioRegistroModel usuario)
+        public async Task<UsuarioModel> CreateAsync(UsuarioModel usuario)
         {
             try
             {

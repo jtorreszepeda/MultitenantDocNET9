@@ -11,7 +11,7 @@ namespace OCR.ClientWASM.ViewModels
         private readonly IRolService _rolService;
         private readonly NavigationManager _navigationManager;
 
-        private UsuarioRegistroModel _registroModel = new();
+        private UsuarioModel _registroModel = new();
         private List<RolModel> _rolesDisponibles = new();
         private bool _isRegistering = false;
         private bool _isLoadingRoles = false;
@@ -26,7 +26,7 @@ namespace OCR.ClientWASM.ViewModels
             _navigationManager = navigationManager;
         }
 
-        public UsuarioRegistroModel RegistroModel
+        public UsuarioModel RegistroModel
         {
             get => _registroModel;
             set => SetProperty(ref _registroModel, value);
@@ -109,22 +109,23 @@ namespace OCR.ClientWASM.ViewModels
                 // Registrar el usuario
                 await _usuarioService.CreateAsync(RegistroModel);
 
-                SuccessMessage = "¡Usuario registrado exitosamente!";
+                SuccessMessage = "¡Usuario registrado exitosamente! Redirigiendo a la lista de usuarios...";
 
-                // Limpiar formulario después del éxito (solo en producción)
-                // En pruebas unitarias, esto se puede omitir
+                // Esperar un momento para mostrar el mensaje de éxito y luego redirigir
                 try
                 {
                     if (!string.IsNullOrEmpty(_navigationManager.BaseUri))
                     {
                         await Task.Delay(1500);
-                        ResetForm();
+                        // Redirigir automáticamente a la lista de usuarios
+                        _navigationManager.NavigateTo("/usuarios");
                     }
                 }
                 catch
                 {
                     // En pruebas unitarias, el NavigationManager puede no estar inicializado
                     // Esto es normal y esperado
+                    ResetForm();
                 }
 
                 return true;
@@ -147,19 +148,19 @@ namespace OCR.ClientWASM.ViewModels
 
         public void ResetForm()
         {
-            RegistroModel = new UsuarioRegistroModel();
+            RegistroModel = new UsuarioModel();
             ClearMessages();
         }
 
-        public void ToggleRole(int rolId, bool isSelected)
+        public void ToggleRole(int rolId, string rolNombre, bool isSelected)
         {
-            if (isSelected && !RegistroModel.RolesSeleccionados.Contains(rolId))
+            if (isSelected && !RegistroModel.Roles.ContainsKey(rolId))
             {
-                RegistroModel.RolesSeleccionados.Add(rolId);
+                RegistroModel.Roles.Add(rolId, rolNombre);
             }
-            else if (!isSelected && RegistroModel.RolesSeleccionados.Contains(rolId))
+            else if (!isSelected && RegistroModel.Roles.ContainsKey(rolId))
             {
-                RegistroModel.RolesSeleccionados.Remove(rolId);
+                RegistroModel.Roles.Remove(rolId);
             }
             
             OnPropertyChanged(nameof(RegistroModel));
@@ -168,7 +169,7 @@ namespace OCR.ClientWASM.ViewModels
 
         public bool IsRoleSelected(int rolId)
         {
-            return RegistroModel.RolesSeleccionados.Contains(rolId);
+            return RegistroModel.Roles.ContainsKey(rolId);
         }
 
         private bool ValidateModel()

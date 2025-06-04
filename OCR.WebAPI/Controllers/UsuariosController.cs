@@ -4,6 +4,10 @@ using OCR.Application.Interfaces;
 using OCR.Domain.Entities;
 using OCR.Shared.DTOs;
 using Org.BouncyCastle.Asn1.Ocsp;
+using OCR.Infrastucture.Services;
+using OCR.WebAPI.Extensions;
+using OCR.Domain.Interfaces;
+using OCR.WebAPI.Mappers;
 
 namespace OCR.WebAPI.Controllers
 {
@@ -12,14 +16,18 @@ namespace OCR.WebAPI.Controllers
     public class UsuariosController : ControllerBase
     {
         readonly IUsuarioInteractor usuarioInteractor;
+        readonly ITenantContextService tenantContextService;
+        readonly IPasswordHasher passwordHasher;
 
-        public UsuariosController(IUsuarioInteractor usuarioInteractor)
+        public UsuariosController(IUsuarioInteractor usuarioInteractor, ITenantContextService tenantContextService, IPasswordHasher passwordHasher)
         {
             this.usuarioInteractor = usuarioInteractor;
+            this.tenantContextService = tenantContextService;
+            this.passwordHasher = passwordHasher;
         }
 
         [HttpPost]
-        public async Task<ActionResult<UsuarioModel>> CreateUsuario([FromBody] UsuarioRegistroModel usuarioDto)
+        public async Task<ActionResult<UsuarioModel>> CreateUsuario([FromBody] UsuarioModel usuarioDto)
         {
             try
             {
@@ -28,15 +36,70 @@ namespace OCR.WebAPI.Controllers
                     return BadRequest(ModelState);
                 }
 
-                var usuario = usuarioDto.Adapt<Usuario>();
-                await usuarioInteractor.CreateUsuario(usuario);
+                // Crear nueva entidad de usuario
+                var usuario = new Usuario();
+                
+                // Usar el método específico para mapear con contraseña
+                DtoToEntityMappingConfig.MapUsuarioWithPassword(passwordHasher, usuarioDto, usuario);
 
-                var usuarioResponse = usuario.Adapt<UsuarioModel>();
-                return CreatedAtAction(nameof(GetUsuarioById), new { id = usuario.Id }, usuarioResponse);
+                // Extraer roles del DTO (Dictionary<int, string> -> List<int>)
+                var roleIds = usuarioDto.Roles?.Keys.ToList() ?? new List<int>();
+
+                // Obtener el tenant actual del contexto (usuario autenticado)
+                var tenantIdActual = tenantContextService.CurrentTenantId ?? HttpContext.GetTenantIdFromClaims();
+
+                // Si no hay tenant en el contexto, verificar si es un super admin creando usuario
+                if (!tenantIdActual.HasValue)
+                {
+                    // Si no hay tenant y no se especificaron roles, asignar rol por defecto
+                    if (!roleIds.Any())
+                    {
+                        // TODO: Obtener ID del rol "USUARIO_OPERADOR" desde configuración o base de datos
+                        // Por ahora, dejar sin roles para que el admin los asigne manualmente
+                    }
+                }
+
+                // Crear usuario con roles y tenant
+                var usuarioCreado = await usuarioInteractor.CreateUsuarioConRolesYTenant(
+                    usuario, 
+                    roleIds, 
+                    tenantIdActual
+                );
+
+                // Devolver respuesta mapeada
+                var usuarioResponse = usuarioCreado.Adapt<UsuarioModel>();
+                return CreatedAtAction(nameof(GetUsuarioById), new { id = usuarioCreado.Id }, usuarioResponse);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest($"Error de validación: {ex.Message}");
             }
             catch (Exception ex)
             {
                 return BadRequest($"Error al crear usuario: {ex.Message}");
+            }
+        }
+
+        [HttpGet]
+        public ActionResult<IEnumerable<UsuarioModel>> GetUsuariosByTenantActivo()
+        {
+            try
+            {
+                // Obtener el tenant actual del contexto (usuario autenticado)
+                var tenantIdActual = tenantContextService.CurrentTenantId ?? HttpContext.GetTenantIdFromClaims();
+
+                if (!tenantIdActual.HasValue)
+                {
+                    return BadRequest("No se puede determinar el tenant activo. Usuario no autenticado o sin tenant asignado.");
+                }
+
+                var usuarios = usuarioInteractor.GetUsuariosByTenant(tenantIdActual.Value);
+                var usuariosDto = usuarios.Adapt<List<UsuarioModel>>();
+                return Ok(usuariosDto);
+            }
+            catch (Exception ex)
+            {
+                return BadRequest($"Error al obtener usuarios del tenant activo: {ex.Message}");
             }
         }
 
@@ -110,7 +173,22 @@ namespace OCR.WebAPI.Controllers
                     return BadRequest("El ID del usuario no coincide");
                 }
 
-                var usuario = usuarioDto.Adapt<Usuario>();
+                // Crear nueva entidad de usuario
+                var usuario = new Usuario();
+                
+                // Usar el método específico para mapear con contraseña si se proporciona
+                if (!string.IsNullOrEmpty(usuarioDto.Password))
+                {
+                    DtoToEntityMappingConfig.MapUsuarioWithPassword(passwordHasher, usuarioDto, usuario);
+                }
+                else
+                {
+                    // Si no hay contraseña nueva, usar mapeo básico
+                    usuarioDto.Adapt(usuario);
+                    // Asegurar que las fechas estén en UTC
+                    usuario.FechaModificacion = DateTime.UtcNow;
+                }
+                
                 await usuarioInteractor.UpdateUsuario(usuario);
 
                 var usuarioResponse = usuario.Adapt<UsuarioModel>();
@@ -138,7 +216,7 @@ namespace OCR.WebAPI.Controllers
 
         // Gestión de roles
         [HttpPost("asignar-rol")]
-        public async Task<ActionResult> AsignarRol([FromBody] int usuarioId, int rolId)
+        public async Task<ActionResult> AsignarRol([FromBody] AsignacionRolRequest request)
         {
             try
             {
@@ -147,7 +225,7 @@ namespace OCR.WebAPI.Controllers
                     return BadRequest(ModelState);
                 }
 
-                await usuarioInteractor.AsignarRol(usuarioId, rolId);
+                await usuarioInteractor.AsignarRol(request.UsuarioId, request.RolId);
                 return Ok("Rol asignado exitosamente");
             }
             catch (Exception ex)
@@ -157,7 +235,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpPost("remover-rol")]
-        public async Task<ActionResult> RemoverRol([FromBody] int usuarioId, int rolId)
+        public async Task<ActionResult> RemoverRol([FromBody] AsignacionRolRequest request)
         {
             try
             {
@@ -166,7 +244,7 @@ namespace OCR.WebAPI.Controllers
                     return BadRequest(ModelState);
                 }
 
-                await usuarioInteractor.RemoverRol(usuarioId, rolId);
+                await usuarioInteractor.RemoverRol(request.UsuarioId, request.RolId);
                 return Ok("Rol removido exitosamente");
             }
             catch (Exception ex)
@@ -192,7 +270,7 @@ namespace OCR.WebAPI.Controllers
 
         // Gestión de tenants
         [HttpPost("asignar-tenant")]
-        public async Task<ActionResult> AsignarTenant([FromBody] int usuarioId, int tenantId)
+        public async Task<ActionResult> AsignarTenant([FromBody] AsignacionTenantRequest request)
         {
             try
             {
@@ -201,7 +279,7 @@ namespace OCR.WebAPI.Controllers
                     return BadRequest(ModelState);
                 }
 
-                await usuarioInteractor.AsignarTenant(usuarioId, tenantId);
+                await usuarioInteractor.AsignarTenant(request.UsuarioId, request.TenantId);
                 return Ok("Tenant asignado exitosamente");
             }
             catch (Exception ex)
@@ -211,7 +289,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpPost("remover-tenant")]
-        public async Task<ActionResult> RemoverTenant([FromBody] int usuarioId, int tenantId)
+        public async Task<ActionResult> RemoverTenant([FromBody] AsignacionTenantRequest request)
         {
             try
             {
@@ -220,7 +298,7 @@ namespace OCR.WebAPI.Controllers
                     return BadRequest(ModelState);
                 }
 
-                await usuarioInteractor.RemoverTenant(usuarioId, tenantId);
+                await usuarioInteractor.RemoverTenant(request.UsuarioId, request.TenantId);
                 return Ok("Tenant removido exitosamente");
             }
             catch (Exception ex)
@@ -228,5 +306,18 @@ namespace OCR.WebAPI.Controllers
                 return BadRequest($"Error al remover tenant: {ex.Message}");
             }
         }
+    }
+
+    // Modelos de request para mejor estructura de datos
+    public class AsignacionRolRequest
+    {
+        public int UsuarioId { get; set; }
+        public int RolId { get; set; }
+    }
+
+    public class AsignacionTenantRequest
+    {
+        public int UsuarioId { get; set; }
+        public int TenantId { get; set; }
     }
 }

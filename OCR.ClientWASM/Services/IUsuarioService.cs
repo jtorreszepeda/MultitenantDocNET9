@@ -6,7 +6,7 @@ namespace OCR.ClientWASM.Services
     {
         Task<List<UsuarioModel>> GetAllAsync();
         Task<UsuarioModel?> GetByIdAsync(int id);
-        Task<UsuarioModel> CreateAsync(UsuarioRegistroModel usuario);
+        Task<UsuarioModel> CreateAsync(UsuarioModel usuario);
         Task<UsuarioModel> UpdateAsync(int id, UsuarioModel usuario);
         Task<bool> DeleteAsync(int id);
         Task<List<UsuarioModel>> GetByTenantAsync(int tenantId);

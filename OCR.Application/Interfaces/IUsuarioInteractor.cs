@@ -8,6 +8,7 @@ namespace OCR.Application.Interfaces
         Usuario GetUsuarioById(int id);
         Usuario GetUsuarioByEmail(string email);
         IEnumerable<Usuario> GetUsuariosByTenant(int tenantId);
+        IEnumerable<Usuario> GetAllUsuarios();
         Task UpdateUsuario(Usuario usuario);
         Task DeleteUsuario(int id);
         

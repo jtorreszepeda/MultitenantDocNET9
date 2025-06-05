@@ -8,25 +8,34 @@ using OCR.Infrastucture.Services;
 using OCR.WebAPI.Extensions;
 using OCR.Domain.Interfaces;
 using OCR.WebAPI.Mappers;
+using Microsoft.AspNetCore.Authorization;
 
 namespace OCR.WebAPI.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class UsuariosController : ControllerBase
     {
         readonly IUsuarioInteractor usuarioInteractor;
+        readonly IAuthInteractor authInteractor;
         readonly ITenantContextService tenantContextService;
         readonly IPasswordHasher passwordHasher;
 
-        public UsuariosController(IUsuarioInteractor usuarioInteractor, ITenantContextService tenantContextService, IPasswordHasher passwordHasher)
+        public UsuariosController(
+            IUsuarioInteractor usuarioInteractor, 
+            IAuthInteractor authInteractor,
+            ITenantContextService tenantContextService, 
+            IPasswordHasher passwordHasher)
         {
             this.usuarioInteractor = usuarioInteractor;
+            this.authInteractor = authInteractor;
             this.tenantContextService = tenantContextService;
             this.passwordHasher = passwordHasher;
         }
 
         [HttpPost]
+        [Authorize(Policy = "AdminTenant")]
         public async Task<ActionResult<UsuarioModel>> CreateUsuario([FromBody] UsuarioModel usuarioDto)
         {
             try
@@ -81,19 +90,51 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpGet]
-        public ActionResult<IEnumerable<UsuarioModel>> GetUsuariosByTenantActivo()
+        [Authorize(Policy = "AdminTenant")]
+        public async Task<ActionResult<IEnumerable<UsuarioModel>>> GetUsuariosByTenantActivo()
         {
             try
             {
+                // Obtener información del usuario actual
+                var usuarioId = HttpContext.GetUserId();
+                
+                if (!usuarioId.HasValue)
+                {
+                    return Unauthorized("Usuario no autenticado");
+                }
+
+                // Obtener roles del usuario
+                var rolesUsuario = await authInteractor.ObtenerRolesUsuario(usuarioId.Value);
+                var esSuperAdmin = rolesUsuario.Any(r => r.Clave == "SUPERADMIN");
+
+                // Verificar permisos
+                var tienePermiso = await authInteractor.VerificarPermisoUsuario(usuarioId.Value, "USUARIOS_LEER");
+                if (!tienePermiso && !esSuperAdmin)
+                {
+                    return Forbid("No tiene permisos para ver usuarios");
+                }
+
                 // Obtener el tenant actual del contexto (usuario autenticado)
                 var tenantIdActual = tenantContextService.CurrentTenantId ?? HttpContext.GetTenantIdFromClaims();
 
-                if (!tenantIdActual.HasValue)
+                if (!tenantIdActual.HasValue && !esSuperAdmin)
                 {
                     return BadRequest("No se puede determinar el tenant activo. Usuario no autenticado o sin tenant asignado.");
                 }
 
-                var usuarios = usuarioInteractor.GetUsuariosByTenant(tenantIdActual.Value);
+                IEnumerable<Usuario> usuarios;
+                
+                if (esSuperAdmin)
+                {
+                    // SUPERADMIN puede ver todos los usuarios del sistema
+                    usuarios = usuarioInteractor.GetAllUsuarios();
+                }
+                else
+                {
+                    // ADMIN_TENANT y otros usuarios solo pueden ver usuarios de su tenant
+                    usuarios = usuarioInteractor.GetUsuariosByTenant(tenantIdActual.Value);
+                }
+                
                 var usuariosDto = usuarios.Adapt<List<UsuarioModel>>();
                 return Ok(usuariosDto);
             }
@@ -104,6 +145,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpGet("{id}")]
+        [Authorize(Policy = "AdminTenant")]
         public ActionResult<UsuarioModel> GetUsuarioById(int id)
         {
             try
@@ -124,6 +166,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpGet("email/{email}")]
+        [Authorize(Policy = "AdminTenant")]
         public ActionResult<UsuarioModel> GetUsuarioByEmail(string email)
         {
             try
@@ -144,6 +187,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpGet("tenant/{tenantId}")]
+        [Authorize(Policy = "AdminTenant")]
         public ActionResult<IEnumerable<UsuarioModel>> GetUsuariosByTenant(int tenantId)
         {
             try
@@ -159,6 +203,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpPut("{id}")]
+        [Authorize(Policy = "AdminTenant")]
         public async Task<ActionResult<UsuarioModel>> UpdateUsuario(int id, [FromBody] UsuarioModel usuarioDto)
         {
             try
@@ -207,6 +252,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Policy = "AdminTenant")]
         public async Task<ActionResult> DeleteUsuario(int id)
         {
             try
@@ -222,6 +268,7 @@ namespace OCR.WebAPI.Controllers
 
         // Gestión de roles
         [HttpPost("asignar-rol")]
+        [Authorize(Policy = "AdminTenant")]
         public async Task<ActionResult> AsignarRol([FromBody] AsignacionRolRequest request)
         {
             try
@@ -241,6 +288,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpPost("remover-rol")]
+        [Authorize(Policy = "AdminTenant")]
         public async Task<ActionResult> RemoverRol([FromBody] AsignacionRolRequest request)
         {
             try
@@ -260,6 +308,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpGet("roles/{usuarioId}")]
+        [Authorize(Policy = "AdminTenant")]
         public async Task<ActionResult<List<RolModel>>> ObtenerRolesUsuario(int usuarioId)
         {
             try
@@ -276,6 +325,7 @@ namespace OCR.WebAPI.Controllers
 
         // Gestión de tenants
         [HttpPost("asignar-tenant")]
+        [Authorize(Policy = "AdminSistema")]
         public async Task<ActionResult> AsignarTenant([FromBody] AsignacionTenantRequest request)
         {
             try
@@ -295,6 +345,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpPost("remover-tenant")]
+        [Authorize(Policy = "AdminSistema")]
         public async Task<ActionResult> RemoverTenant([FromBody] AsignacionTenantRequest request)
         {
             try

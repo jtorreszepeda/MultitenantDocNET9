@@ -99,6 +99,97 @@ body {
 }
 
 /* Estilos para el estado de autenticación */
+.user-info-compact {
+    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+    border: 1px solid #e9ecef;
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    transition: all 0.2s ease;
+    max-width: 320px;
+    min-width: 280px;
+}
+
+.user-info-compact:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    transform: translateY(-1px);
+}
+
+.user-avatar {
+    flex-shrink: 0;
+}
+
+.user-details {
+    margin-top: 8px;
+}
+
+.info-section {
+    background: rgba(13, 110, 253, 0.05);
+    border-radius: 8px;
+    padding: 8px;
+    border-left: 3px solid #0d6efd;
+}
+
+.info-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 4px;
+    display: block;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.badges-container,
+.permissions-compact {
+    margin-top: 4px;
+}
+
+.badge {
+    font-size: 0.65rem;
+    font-weight: 500;
+    border-radius: 50px;
+    transition: all 0.2s ease;
+}
+
+.badge:hover {
+    transform: scale(1.05);
+}
+
+.badge.bg-success {
+    background-color: #198754 !important;
+    border: 1px solid #157347;
+}
+
+.badge.bg-info {
+    background-color: #0dcaf0 !important;
+    color: #000 !important;
+    border: 1px solid #0aa2c0;
+}
+
+.badge.bg-outline-info {
+    background-color: transparent !important;
+    color: #0dcaf0 !important;
+    border: 1px solid #0dcaf0;
+}
+
+.badge.bg-secondary {
+    background-color: #6c757d !important;
+    border: 1px solid #5c636a;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .user-info-compact {
+        max-width: 100%;
+        margin-bottom: 1rem;
+    }
+    
+    .d-flex.justify-content-between {
+        flex-direction: column;
+        align-items: flex-start !important;
+    }
+}
 .auth-info {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: white;

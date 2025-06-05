@@ -33,7 +33,7 @@ namespace OCR.ClientWASM.Services
 
         public async Task<RecursoModel> UpdateRecursoAsync(RecursoModel recurso)
         {
-            var response = await _httpClient.PutAsJsonAsync("api/recursos", recurso);
+            var response = await _httpClient.PutAsJsonAsync($"api/recursos/{recurso.Id}", recurso);
             response.EnsureSuccessStatusCode();
             return await response.Content.ReadFromJsonAsync<RecursoModel>() ?? new RecursoModel();
         }

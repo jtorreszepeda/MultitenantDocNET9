@@ -3,9 +3,11 @@ using Microsoft.AspNetCore.Mvc;
 using OCR.Application.Interfaces;
 using OCR.Domain.Entities;
 using OCR.Shared.DTOs;
+using Microsoft.AspNetCore.Authorization;
 
 namespace OCR.WebAPI.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class PermisosController : ControllerBase
@@ -18,6 +20,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpPost]
+        [Authorize(Policy = "AdminSistema")]
         public async Task<ActionResult<PermisoModel>> CreatePermiso([FromBody] PermisoModel permisoDto)
         {
             try
@@ -40,6 +43,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpGet]
+        [Authorize(Policy = "AdminTenant")]
         public ActionResult<IEnumerable<PermisoModel>> GetPermisos()
         {
             try
@@ -55,6 +59,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpGet("{id}")]
+        [Authorize(Policy = "AdminTenant")]
         public ActionResult<PermisoModel> GetPermisoById(int id)
         {
             try
@@ -75,6 +80,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpGet("clave/{clave}")]
+        [Authorize(Policy = "AdminTenant")]
         public ActionResult<PermisoModel> GetPermisoByClave(string clave)
         {
             try
@@ -95,6 +101,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpPut("{id}")]
+        [Authorize(Policy = "AdminSistema")]
         public async Task<ActionResult<PermisoModel>> UpdatePermiso(int id, [FromBody] PermisoModel permisoDto)
         {
             try
@@ -122,6 +129,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Policy = "AdminSistema")]
         public async Task<ActionResult> DeletePermiso(int id)
         {
             try
@@ -136,6 +144,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpGet("rol/{rolId}")]
+        [Authorize(Policy = "AdminTenant")]
         public ActionResult<IEnumerable<Permiso>> GetPermisosByRol(int rolId)
         {
             try

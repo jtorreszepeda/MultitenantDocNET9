@@ -22,6 +22,7 @@ builder.Services.AddScoped<CustomAuthStateProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider>(provider => 
     provider.GetRequiredService<CustomAuthStateProvider>());
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IAuthorizationServiceCustom, AuthorizationServiceCustom>();
 
 // Configurar autorización
 builder.Services.AddAuthorizationCore();

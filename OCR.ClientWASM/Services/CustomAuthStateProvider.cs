@@ -2,7 +2,6 @@ using System.Security.Claims;
 using System.Text.Json;
 using Blazored.LocalStorage;
 using Microsoft.AspNetCore.Components.Authorization;
-using OCR.Shared.DTOs;
 
 namespace OCR.ClientWASM.Services
 {
@@ -25,9 +24,8 @@ namespace OCR.ClientWASM.Services
             try
             {
                 var token = await _localStorage.GetItemAsync<string>(TOKEN_KEY);
-                var user = await _localStorage.GetItemAsync<UsuarioModel>(USER_KEY);
 
-                if (string.IsNullOrEmpty(token) || user == null)
+                if (string.IsNullOrEmpty(token))
                 {
                     return new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
                 }
@@ -39,8 +37,8 @@ namespace OCR.ClientWASM.Services
                     return new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
                 }
 
-                var claims = new List<Claim> { new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()), new Claim(ClaimTypes.Name, user.Nombre), new Claim(ClaimTypes.Email, user.Email), new Claim("tenant", user.TenantNombre) };                // Agregar roles si existen en el usuario                if (user.Roles != null && user.Roles.Count > 0)                {                    foreach (var rol in user.Roles)                    {                        claims.Add(new Claim(ClaimTypes.Role, rol));                    }                }
-
+                // Leer los claims directamente del token JWT
+                var claims = GetClaimsFromToken(token);
                 var identity = new ClaimsIdentity(claims, "jwt");
                 var principal = new ClaimsPrincipal(identity);
 
@@ -53,10 +51,10 @@ namespace OCR.ClientWASM.Services
             }
         }
 
-        public async Task MarkUserAsAuthenticated(UsuarioModel user)
+        public async Task MarkUserAsAuthenticated(string token)
         {
-            var claims = new List<Claim> { new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()), new Claim(ClaimTypes.Name, user.Nombre), new Claim(ClaimTypes.Email, user.Email), new Claim("tenant", user.TenantNombre) }; if (user.Roles != null && user.Roles.Count > 0) { foreach (var rol in user.Roles) { claims.Add(new Claim(ClaimTypes.Role, rol.Value)); } }
-
+            // Leer los claims directamente del token JWT
+            var claims = GetClaimsFromToken(token);
             var identity = new ClaimsIdentity(claims, "jwt");
             var principal = new ClaimsPrincipal(identity);
 
@@ -84,37 +82,93 @@ namespace OCR.ClientWASM.Services
             }
         }
 
+        private List<Claim> GetClaimsFromToken(string token)
+        {
+            try
+            {
+                // Decodificar JWT manualmente sin usar System.IdentityModel.Tokens.Jwt
+                var parts = token.Split('.');
+                if (parts.Length != 3)
+                {
+                    _logger.LogWarning("Token JWT inválido: formato incorrecto");
+                    return new List<Claim>();
+                }
+
+                // Decodificar el payload (segunda parte)
+                var payload = parts[1];
+
+                // Agregar padding si es necesario para Base64
+                var paddedPayload = payload.PadRight(payload.Length + (4 - payload.Length % 4) % 4, '=');
+
+                // Reemplazar caracteres URL-safe
+                paddedPayload = paddedPayload.Replace('-', '+').Replace('_', '/');
+
+                var payloadBytes = Convert.FromBase64String(paddedPayload);
+                var payloadJson = System.Text.Encoding.UTF8.GetString(payloadBytes);
+
+                var jwtPayload = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(payloadJson);
+
+                var claims = new List<Claim>();
+
+                foreach (var kvp in jwtPayload)
+                {
+                    var claimType = kvp.Key;
+                    var claimValue = kvp.Value;
+
+                    // Manejar arrays de claims (como roles y permisos)
+                    if (claimValue.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var item in claimValue.EnumerateArray())
+                        {
+                            if (item.ValueKind == JsonValueKind.String)
+                            {
+                                claims.Add(new Claim(claimType, item.GetString() ?? ""));
+                            }
+                        }
+                    }
+                    else if (claimValue.ValueKind == JsonValueKind.String)
+                    {
+                        claims.Add(new Claim(claimType, claimValue.GetString() ?? ""));
+                    }
+                    else if (claimValue.ValueKind == JsonValueKind.Number)
+                    {
+                        claims.Add(new Claim(claimType, claimValue.GetDecimal().ToString()));
+                    }
+                    else if (claimValue.ValueKind == JsonValueKind.True || claimValue.ValueKind == JsonValueKind.False)
+                    {
+                        claims.Add(new Claim(claimType, claimValue.GetBoolean().ToString()));
+                    }
+                }
+
+                return claims;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error leyendo claims del token");
+                return new List<Claim>();
+            }
+        }
+
         private bool IsTokenExpired(string token)
         {
             try
             {
-                // Decodificar básico del JWT para verificar expiración
-                var parts = token.Split('.');
-                if (parts.Length != 3)
+                var claims = GetClaimsFromToken(token);
+                var expClaim = claims.FirstOrDefault(c => c.Type == "exp");
+
+                if (expClaim == null)
+                {
+                    _logger.LogWarning("Token JWT no tiene claim de expiración");
                     return true;
-
-                var payload = parts[1];
-                // Agregar padding si es necesario
-                switch (payload.Length % 4)
-                {
-                    case 2: payload += "=="; break;
-                    case 3: payload += "="; break;
                 }
 
-                var payloadBytes = Convert.FromBase64String(payload);
-                var payloadJson = System.Text.Encoding.UTF8.GetString(payloadBytes);
-                var payloadData = JsonSerializer.Deserialize<Dictionary<string, object>>(payloadJson);
-
-                if (payloadData != null && payloadData.TryGetValue("exp", out var expValue))
+                if (long.TryParse(expClaim.Value, out var exp))
                 {
-                    if (long.TryParse(expValue.ToString(), out var exp))
-                    {
-                        var expiration = DateTimeOffset.FromUnixTimeSeconds(exp);
-                        return DateTimeOffset.UtcNow >= expiration;
-                    }
+                    var expirationTime = DateTimeOffset.FromUnixTimeSeconds(exp);
+                    return expirationTime <= DateTimeOffset.UtcNow;
                 }
 
-                return true; // Si no se puede determinar, considerar expirado
+                return true;
             }
             catch (Exception ex)
             {

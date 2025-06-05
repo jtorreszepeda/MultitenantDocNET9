@@ -1,5 +1,6 @@
 @page "/roles/edit/{RolId:int}"
 @inject RolEditViewModel ViewModel
+@inject IAuthorizationServiceCustom AuthorizationServiceCustom
 @using System.ComponentModel.DataAnnotations
 
 <PageTitle>Editar Rol - OCR Sistema</PageTitle>
@@ -7,110 +8,269 @@
 <div class="container-fluid">
     <div class="row">
         <div class="col-md-8 offset-md-2">
-            <div class="card">
-                <div class="card-header">
-                    <h4 class="mb-0">
-                        <i class="bi bi-pencil me-2"></i>
-                        Editar Rol
-                    </h4>
+            @if (!canEditRoles)
+            {
+                <div class="alert alert-danger" role="alert">
+                    <h4 class="alert-heading">Acceso denegado</h4>
+                    <p>No tienes permisos suficientes para editar roles del sistema.</p>
+                    <hr>
+                    <p class="mb-0">
+                        <button class="btn btn-primary" @onclick="ViewModel.Cancel">
+                            <i class="bi bi-arrow-left"></i> Volver
+                        </button>
+                    </p>
                 </div>
-                <div class="card-body">
-                    @if (ViewModel.IsBusy)
-                    {
-                        <div class="text-center">
-                            <div class="spinner-border" role="status">
-                                <span class="visually-hidden">Cargando...</span>
+            }
+            else
+            {
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="mb-0">
+                            <i class="bi bi-pencil me-2"></i>
+                            Editar Rol
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        @if (ViewModel.IsBusy)
+                        {
+                            <div class="text-center">
+                                <div class="spinner-border" role="status">
+                                    <span class="visually-hidden">Cargando...</span>
+                                </div>
+                                <p class="mt-2">Cargando datos del rol...</p>
                             </div>
-                            <p class="mt-2">Cargando datos del rol...</p>
-                        </div>
-                    }
-                    else
-                    {
-                        <EditForm Model="ViewModel.Rol" OnValidSubmit="HandleValidSubmit">
-                            <DataAnnotationsValidator />
-                            
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <div class="mb-3">
-                                        <label for="nombre" class="form-label">Nombre *</label>
-                                        <InputText id="nombre" 
-                                                 class="form-control" 
-                                                 @bind-Value="ViewModel.Rol.Nombre" 
-                                                 placeholder="Nombre del rol" />
-                                        <ValidationMessage For="() => ViewModel.Rol.Nombre" class="text-danger" />
+                        }
+                        else
+                        {
+                            <EditForm Model="ViewModel.Rol" OnValidSubmit="HandleValidSubmit">
+                                <DataAnnotationsValidator />
+
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="nombre" class="form-label">Nombre *</label>
+                                            <InputText id="nombre" class="form-control" @bind-Value="ViewModel.Rol.Nombre"
+                                                placeholder="Nombre del rol" />
+                                            <ValidationMessage For="() => ViewModel.Rol.Nombre" class="text-danger" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label for="clave" class="form-label">Clave *</label>
+                                            <InputText id="clave" class="form-control" @bind-Value="ViewModel.Rol.Clave"
+                                                placeholder="CLAVE_ROL" />
+                                            <ValidationMessage For="() => ViewModel.Rol.Clave" class="text-danger" />
+                                            <div class="form-text">La clave debe ser única y en mayúsculas (ej: ADMIN, USER)
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
-                                <div class="col-md-6">
-                                    <div class="mb-3">
-                                        <label for="clave" class="form-label">Clave *</label>
-                                        <InputText id="clave" 
-                                                 class="form-control" 
-                                                 @bind-Value="ViewModel.Rol.Clave" 
-                                                 placeholder="CLAVE_ROL" />
-                                        <ValidationMessage For="() => ViewModel.Rol.Clave" class="text-danger" />
-                                        <div class="form-text">La clave debe ser única y en mayúsculas (ej: ADMIN, USER)</div>
+
+                                <div class="mb-3">
+                                    <label for="descripcion" class="form-label">Descripción *</label>
+                                    <InputTextArea id="descripcion" class="form-control" rows="3"
+                                        @bind-Value="ViewModel.Rol.Descripcion"
+                                        placeholder="Descripción detallada del rol y sus responsabilidades" />
+                                    <ValidationMessage For="() => ViewModel.Rol.Descripcion" class="text-danger" />
+                                </div>
+
+                                <!-- Gestión de Permisos -->
+                                @if (canManagePermissions)
+                                {
+                                    <div class="mt-4">
+                                        <div class="d-flex justify-content-between align-items-center mb-3">
+                                            <h5 class="mb-0">
+                                                <i class="bi bi-shield-check me-2"></i>
+                                                Permisos del Rol
+                                            </h5>
+                                            @if (ViewModel.IsUpdatingPermissions)
+                                            {
+                                                <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                                    <span class="visually-hidden">Actualizando permisos...</span>
+                                                </div>
+                                            }
+                                        </div>
+
+                                        @if (ViewModel.PermisosAgrupadosPorCategoria.Any())
+                                        {
+                                            <div class="alert alert-info">
+                                                <i class="bi bi-info-circle me-2"></i>
+                                                <strong>Total de permisos asignados:</strong> @ViewModel.PermisosAsignados.Count de
+                                                @ViewModel.TodosLosPermisos.Count
+                                            </div>
+
+                                            <!-- Accordion para permisos por categoría -->
+                                            <div class="accordion" id="accordionPermisos">
+                                                @{
+                                                    int accordionIndex = 0;
+                                                }
+                                                @foreach (var categoria in ViewModel.PermisosAgrupadosPorCategoria)
+                                                {
+                                                    var categoryId = $"categoria{accordionIndex}";
+                                                    var headingId = $"heading{accordionIndex}";
+                                                    var collapseId = $"collapse{accordionIndex}";
+
+                                                    var permisosAsignadosCategoria = categoria.Count(p => ViewModel.RolTienePermiso(p.Id));
+                                                    var totalPermisosCategoria = categoria.Count();
+
+                                                    <div class="accordion-item">
+                                                        <h2 class="accordion-header" id="@headingId">
+                                                            <button class="accordion-button @(accordionIndex == 0 ? "" : "collapsed")"
+                                                                type="button" data-bs-toggle="collapse" data-bs-target="#@collapseId"
+                                                                aria-expanded="@(accordionIndex == 0 ? "true" : "false")"
+                                                                aria-controls="@collapseId">
+                                                                <div class="d-flex justify-content-between w-100 pe-3">
+                                                                    <span>
+                                                                        <i class="bi bi-folder2-open me-2"></i>
+                                                                        @ViewModel.GetCategoriaDisplayName(categoria.Key)
+                                                                    </span>
+                                                                    <span
+                                                                        class="badge bg-@(permisosAsignadosCategoria == totalPermisosCategoria ? "success" : permisosAsignadosCategoria > 0 ? "warning" : "secondary")">
+                                                                        @permisosAsignadosCategoria/@totalPermisosCategoria
+                                                                    </span>
+                                                                </div>
+                                                            </button>
+                                                        </h2>
+                                                        <div id="@collapseId"
+                                                            class="accordion-collapse collapse @(accordionIndex == 0 ? "show" : "")"
+                                                            aria-labelledby="@headingId" data-bs-parent="#accordionPermisos">
+                                                            <div class="accordion-body">
+                                                                <div class="row g-3">
+                                                                    @foreach (var permiso in categoria.OrderBy(p => p.Nombre))
+                                                                    {
+                                                                        var tienePermiso = ViewModel.RolTienePermiso(permiso.Id);
+
+                                                                        <div class="col-md-6">
+                                                                            <div
+                                                                                class="card @(tienePermiso ? "border-success bg-success bg-opacity-10" : "border-light")">
+                                                                                <div class="card-body py-2">
+                                                                                    <div
+                                                                                        class="d-flex justify-content-between align-items-start">
+                                                                                        <div class="flex-grow-1">
+                                                                                            <div class="form-check">
+                                                                                                <input class="form-check-input" type="checkbox"
+                                                                                                    id="permiso_@permiso.Id"
+                                                                                                    checked="@tienePermiso"
+                                                                                                    disabled="@ViewModel.IsUpdatingPermissions"
+                                                                                                    @onchange="() => HandlePermisoToggle(permiso)" />
+                                                                                                <label class="form-check-label"
+                                                                                                    for="permiso_@permiso.Id">
+                                                                                                    <strong>@permiso.Nombre</strong>
+                                                                                                </label>
+                                                                                            </div>
+                                                                                            <small
+                                                                                                class="text-muted">@permiso.Descripcion</small>
+                                                                                            <br>
+                                                                                            <small class="text-secondary">
+                                                                                                <code>@permiso.Clave</code>
+                                                                                            </small>
+                                                                                        </div>
+                                                                                        @if (tienePermiso)
+                                                                                        {
+                                                                                            <i class="bi bi-check-circle-fill text-success"></i>
+                                                                                        }
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+                                                                        </div>
+                                                                    }
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    accordionIndex++;
+                                                }
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="alert alert-warning">
+                                                <i class="bi bi-exclamation-triangle me-2"></i>
+                                                No se pudieron cargar los permisos disponibles.
+                                            </div>
+                                        }
                                     </div>
+                                }
+                                else
+                                {
+                                    <div class="mt-4">
+                                        <div class="alert alert-info">
+                                            <i class="bi bi-info-circle me-2"></i>
+                                            <strong>Permisos del Rol:</strong> Solo los SUPERADMIN pueden gestionar permisos de
+                                            roles.
+                                        </div>
+                                    </div>
+                                }
+
+                                @if (ViewModel.HasSuccess)
+                                {
+                                    <div class="alert alert-success" role="alert">
+                                        <i class="bi bi-check-circle me-2"></i>
+                                        @ViewModel.SuccessMessage
+                                    </div>
+                                }
+
+                                @if (ViewModel.HasError)
+                                {
+                                    <div class="alert alert-danger" role="alert">
+                                        <i class="bi bi-exclamation-triangle me-2"></i>
+                                        @ViewModel.ErrorMessage
+                                    </div>
+                                }
+
+                                <div class="d-flex justify-content-between mt-4">
+                                    <button type="button" class="btn btn-secondary" @onclick="ViewModel.Cancel">
+                                        <i class="bi bi-arrow-left"></i> Volver
+                                    </button>
+                                    <button type="submit" class="btn btn-primary" disabled="@ViewModel.IsBusy">
+                                        @if (ViewModel.IsBusy)
+                                        {
+                                            <span class="spinner-border spinner-border-sm me-2"></span>
+                                        }
+                                        <i class="bi bi-check-lg me-1"></i>
+                                        Actualizar Rol
+                                    </button>
                                 </div>
-                            </div>
-
-                            <div class="mb-3">
-                                <label for="descripcion" class="form-label">Descripción *</label>
-                                <InputTextArea id="descripcion" 
-                                             class="form-control" 
-                                             rows="3"
-                                             @bind-Value="ViewModel.Rol.Descripcion" 
-                                             placeholder="Descripción detallada del rol y sus responsabilidades" />
-                                <ValidationMessage For="() => ViewModel.Rol.Descripcion" class="text-danger" />
-                            </div>
-
-                            @if (ViewModel.HasSuccess)
-                            {
-                                <div class="alert alert-success" role="alert">
-                                    <i class="bi bi-check-circle me-2"></i>
-                                    @ViewModel.SuccessMessage
-                                </div>
-                            }
-
-                            @if (ViewModel.HasError)
-                            {
-                                <div class="alert alert-danger" role="alert">
-                                    <i class="bi bi-exclamation-triangle me-2"></i>
-                                    @ViewModel.ErrorMessage
-                                </div>
-                            }
-
-                            <div class="d-flex justify-content-between">
-                                <button type="button" class="btn btn-secondary" @onclick="ViewModel.Cancel">
-                                    <i class="bi bi-arrow-left"></i> Volver
-                                </button>
-                                <button type="submit" class="btn btn-primary" disabled="@ViewModel.IsBusy">
-                                    @if (ViewModel.IsBusy)
-                                    {
-                                        <span class="spinner-border spinner-border-sm me-2"></span>
-                                    }
-                                    <i class="bi bi-check-lg me-1"></i>
-                                    Actualizar Rol
-                                </button>
-                            </div>
-                        </EditForm>
-                    }
+                            </EditForm>
+                        }
+                    </div>
                 </div>
-            </div>
+            }
         </div>
     </div>
 </div>
 
 @code {
     [Parameter] public int RolId { get; set; }
+    private bool canEditRoles = false;
+    private bool canManagePermissions = false;
 
     protected override async Task OnInitializedAsync()
     {
-        ViewModel.ResetForm();
-        await ViewModel.LoadRoleAsync(RolId);
+        // Verificar permisos del usuario
+        canEditRoles = await AuthorizationServiceCustom.IsSuperAdminAsync();
+        canManagePermissions = await AuthorizationServiceCustom.IsSuperAdminAsync();
+
+        if (canEditRoles)
+        {
+            ViewModel.ResetForm();
+            await ViewModel.LoadRoleAsync(RolId);
+        }
     }
 
     private async Task HandleValidSubmit()
     {
-        await ViewModel.UpdateRoleAsync();
+        if (canEditRoles)
+        {
+            await ViewModel.UpdateRoleAsync();
+        }
     }
-} 
+
+    private async Task HandlePermisoToggle(PermisoModel permiso)
+    {
+        if (canManagePermissions)
+        {
+            await ViewModel.TogglePermisoAsync(permiso);
+        }
+    }
+}

@@ -81,7 +81,7 @@ namespace OCR.ClientWASM.Services
                             new AuthenticationHeaderValue("Bearer", loginResponse.Token);
 
                         // Notificar cambio de estado de autenticación
-                        await ((CustomAuthStateProvider)_authStateProvider).MarkUserAsAuthenticated(usuarioModel);
+                        await ((CustomAuthStateProvider)_authStateProvider).MarkUserAsAuthenticated(loginResponse.Token);
                         AuthenticationStateChanged?.Invoke(true);
 
                         _logger.LogInformation("Login exitoso para usuario: {Email}", loginRequest.Email);
@@ -214,12 +214,8 @@ namespace OCR.ClientWASM.Services
                         _httpClient.DefaultRequestHeaders.Authorization =
                             new AuthenticationHeaderValue("Bearer", token);
 
-                        var user = await GetCurrentUserAsync();
-                        if (user != null)
-                        {
-                            await ((CustomAuthStateProvider)_authStateProvider).MarkUserAsAuthenticated(user);
-                            AuthenticationStateChanged?.Invoke(true);
-                        }
+                        await ((CustomAuthStateProvider)_authStateProvider).MarkUserAsAuthenticated(token);
+                        AuthenticationStateChanged?.Invoke(true);
                     }
                     else
                     {

@@ -1,6 +1,7 @@
 @page "/recursos"
 @inject RecursosViewModel ViewModel
 @inject IJSRuntime JS
+@inject IAuthorizationServiceCustom AuthorizationServiceCustom
 @implements IDisposable
 
 <PageTitle>Recursos - OCR Sistema</PageTitle>
@@ -10,22 +11,37 @@
         <div class="col-12">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h1 class="h3">Gestión de Recursos</h1>
-                <button class="btn btn-primary" @onclick="ViewModel.CreateNew">
-                    <i class="bi bi-plus-circle"></i> Crear Nuevo
-                </button>
+                @if (canCreateRecursos)
+                {
+                    <button class="btn btn-primary" @onclick="ViewModel.CreateNew">
+                        <i class="bi bi-plus-circle"></i> Crear Nuevo
+                    </button>
+                }
             </div>
 
             <!-- Contador de ejemplo -->
-            <div class="card mb-4">
-                <div class="card-body">
-                    <p class="mb-2">Contador actual: <strong>@ViewModel.CurrentCount</strong></p>
-                    <button class="btn btn-secondary btn-sm" @onclick="ViewModel.IncrementCount">
-                        <i class="bi bi-plus"></i> Incrementar
-                    </button>
+            @if (canViewRecursos)
+            {
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <p class="mb-2">Contador actual: <strong>@ViewModel.CurrentCount</strong></p>
+                        <button class="btn btn-secondary btn-sm" @onclick="ViewModel.IncrementCount">
+                            <i class="bi bi-plus"></i> Incrementar
+                        </button>
+                    </div>
                 </div>
-            </div>
+            }
 
-            @if (ViewModel.IsBusy)
+            @if (!canViewRecursos)
+            {
+                <div class="alert alert-warning" role="alert">
+                    <h4 class="alert-heading">Acceso restringido</h4>
+                    <p>No tienes permisos para ver la información de recursos del sistema.</p>
+                    <hr>
+                    <p class="mb-0">Contacta a tu administrador si necesitas acceso a esta sección.</p>
+                </div>
+            }
+            else if (ViewModel.IsBusy)
             {
                 <div class="text-center">
                     <div class="spinner-border" role="status">
@@ -34,14 +50,17 @@
                     <p class="mt-2">Cargando recursos...</p>
                 </div>
             }
-            else if (!ViewModel.HasRecursos)
+            else if (ViewModel.Recursos == null || !ViewModel.Recursos.Any())
             {
                 <div class="alert alert-info" role="alert">
                     <h4 class="alert-heading">No hay recursos registrados</h4>
                     <p>Aún no se han registrado recursos en el sistema.</p>
                     <hr>
                     <p class="mb-0">
-                        <button class="btn btn-primary" @onclick="ViewModel.CreateNew">Crear primer recurso</button>
+                        @if (canCreateRecursos)
+                        {
+                            <button class="btn btn-primary" @onclick="ViewModel.CreateNew">Crear primer recurso</button>
+                        }
                     </p>
                 </div>
             }
@@ -59,7 +78,10 @@
                                         <th>ID</th>
                                         <th>Clave</th>
                                         <th>Descripción</th>
-                                        <th>Acciones</th>
+                                        @if (canEditRecursos || canDeleteRecursos)
+                                        {
+                                            <th>Acciones</th>
+                                        }
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -69,16 +91,25 @@
                                             <td>@recurso.Id</td>
                                             <td><code>@recurso.Clave</code></td>
                                             <td>@recurso.Descripcion</td>
-                                            <td>
-                                                <div class="btn-group" role="group">
-                                                    <button class="btn btn-sm btn-outline-primary" @onclick="() => ViewModel.EditRecurso(recurso.Id)" title="Editar">
-                                                        <i class="bi bi-pencil"></i> Editar
-                                                    </button>
-                                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteRecurso(recurso.Id)" title="Eliminar">
-                                                        <i class="bi bi-trash"></i> Eliminar
-                                                    </button>
-                                                </div>
-                                            </td>
+                                            @if (canEditRecursos || canDeleteRecursos)
+                                            {
+                                                <td>
+                                                    <div class="btn-group" role="group">
+                                                        @if (canEditRecursos)
+                                                        {
+                                                            <button class="btn btn-sm btn-outline-primary" @onclick="() => ViewModel.EditRecurso(recurso.Id)" title="Editar">
+                                                                <i class="bi bi-pencil"></i> Editar
+                                                            </button>
+                                                        }
+                                                        @if (canDeleteRecursos)
+                                                        {
+                                                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteRecurso(recurso.Id)" title="Eliminar">
+                                                                <i class="bi bi-trash"></i> Eliminar
+                                                            </button>
+                                                        }
+                                                    </div>
+                                                </td>
+                                            }
                                         </tr>
                                     }
                                 </tbody>
@@ -99,10 +130,33 @@
 </div>
 
 @code {
+    private bool canViewRecursos = false;
+    private bool canCreateRecursos = false;
+    private bool canEditRecursos = false;
+    private bool canDeleteRecursos = false;
+
     protected override async Task OnInitializedAsync()
     {
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
-        await ViewModel.LoadRecursosAsync();
+        
+        // Verificar permisos del usuario
+        canViewRecursos = await AuthorizationServiceCustom.HasPermissionAsync("RECURSOS_LEER") 
+                         || await AuthorizationServiceCustom.IsAdminTenantAsync()
+                         || await AuthorizationServiceCustom.IsSuperAdminAsync();
+        
+        canCreateRecursos = await AuthorizationServiceCustom.HasPermissionAsync("RECURSOS_CREAR") 
+                           || await AuthorizationServiceCustom.IsSuperAdminAsync();
+        
+        canEditRecursos = await AuthorizationServiceCustom.HasPermissionAsync("RECURSOS_EDITAR") 
+                         || await AuthorizationServiceCustom.IsSuperAdminAsync();
+        
+        canDeleteRecursos = await AuthorizationServiceCustom.HasPermissionAsync("RECURSOS_ELIMINAR") 
+                           || await AuthorizationServiceCustom.IsSuperAdminAsync();
+
+        if (canViewRecursos)
+        {
+            await ViewModel.LoadRecursosAsync();
+        }
     }
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -112,6 +166,9 @@
 
     private async Task DeleteRecurso(int id)
     {
+        if (!canDeleteRecursos)
+            return;
+
         if (!await JS.InvokeAsync<bool>("confirm", "¿Está seguro de que desea eliminar este recurso?"))
             return;
 

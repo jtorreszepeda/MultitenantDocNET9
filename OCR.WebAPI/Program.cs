@@ -68,13 +68,13 @@ builder.Services.AddAuthentication(options =>
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("AdminSistema", policy =>
-        policy.RequireRole("ADMIN_SISTEMA"));
+        policy.RequireRole("SUPERADMIN"));
     
     options.AddPolicy("AdminTenant", policy =>
-        policy.RequireRole("ADMIN_TENANT", "ADMIN_SISTEMA"));
+        policy.RequireRole("ADMIN_TENANT", "SUPERADMIN"));
     
     options.AddPolicy("Usuario", policy =>
-        policy.RequireRole("USUARIO", "ADMIN_TENANT", "ADMIN_SISTEMA"));
+        policy.RequireRole("USUARIO_OPERADOR", "USUARIO_CONSULTA", "ADMIN_TENANT", "SUPERADMIN"));
     
     options.AddPolicy("RequiresTenant", policy =>
         policy.RequireClaim("tenant_id"));

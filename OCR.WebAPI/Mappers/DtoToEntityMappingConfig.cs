@@ -37,7 +37,6 @@ namespace OCR.WebAPI.Mappers
             // RolModel -> Rol (para creación/edición de roles)
             TypeAdapterConfig<RolModel, Rol>
                 .NewConfig()
-                .Ignore(dest => dest.Id)
                 .Map(dest => dest.FechaCreacion, src => DateTime.UtcNow)
                 .Ignore(dest => dest.FechaModificacion)
                 .Ignore(dest => dest.UsuarioRoles)
@@ -46,15 +45,13 @@ namespace OCR.WebAPI.Mappers
             // PermisoModel -> Permiso (para creación/edición de permisos)
             TypeAdapterConfig<PermisoModel, Permiso>
                 .NewConfig()
-                .Ignore(dest => dest.Id)
                 .Map(dest => dest.FechaCreacion, src => DateTime.UtcNow)
                 .Ignore(dest => dest.FechaModificacion)
                 .Ignore(dest => dest.RolPermisos);
 
             // RecursoModel -> Recurso
             TypeAdapterConfig<RecursoModel, Recurso>
-                .NewConfig()
-                .Ignore(dest => dest.Id);
+                .NewConfig();
 
             // LoginDto -> Usuario (solo para validación de email)
             TypeAdapterConfig<LoginDto, Usuario>

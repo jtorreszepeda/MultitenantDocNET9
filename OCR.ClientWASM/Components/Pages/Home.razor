@@ -26,18 +26,80 @@
 
         <div class="row">
             <div class="col-12">
-                <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="d-flex justify-content-between align-items-start mb-4">
                     <div>
                         <h1 class="h3 mb-1">¡Bienvenido al Sistema OCR!</h1>
                         <p class="text-muted mb-0">Panel principal del sistema</p>
                     </div>
-                    <div class="text-end">
-                        @if (ViewModel.IsAuthenticated)
-                        {
-                            <p class="mb-0"><strong>Usuario:</strong> @ViewModel.UserName</p>
-                            <p class="mb-0 text-muted"><strong>Organización:</strong> @ViewModel.TenantName</p>
-                        }
-                    </div>
+                    @if (ViewModel.IsAuthenticated)
+                    {
+                        <div class="user-info-compact">
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="user-avatar me-3">
+                                    <i class="fas fa-user-circle fa-2x text-primary"></i>
+                                </div>
+                                <div>
+                                    <h6 class="mb-0 fw-bold">@ViewModel.UserName</h6>
+                                    <small class="text-muted">
+                                        <i class="fas fa-building me-1"></i>@ViewModel.TenantName
+                                    </small>
+                                </div>
+                            </div>
+                            
+                            <div class="user-details">
+                                <div class="row g-2 mb-2">
+                                    <div class="col-12">
+                                        <div class="info-section">
+                                            <label class="info-label">Roles:</label>
+                                            <div class="badges-container">
+                                                @if (ViewModel.UserRoles.Any())
+                                                {
+                                                    @foreach (var role in ViewModel.UserRoles)
+                                                    {
+                                                        <span class="badge bg-success rounded-pill me-1">@role</span>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-secondary rounded-pill">Sin roles</span>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="row g-2">
+                                    <div class="col-12">
+                                        <div class="info-section">
+                                            <label class="info-label">Permisos:</label>
+                                            <div class="permissions-compact">
+                                                @if (ViewModel.UserPermissions.Any())
+                                                {
+                                                    <div class="d-flex flex-wrap gap-1">
+                                                        @foreach (var permission in ViewModel.UserPermissions.Take(6))
+                                                        {
+                                                            <span class="badge bg-info rounded-pill">@permission</span>
+                                                        }
+                                                        @if (ViewModel.UserPermissions.Count > 6)
+                                                        {
+                                                            <span class="badge bg-outline-info rounded-pill" 
+                                                                  title="@string.Join(", ", ViewModel.UserPermissions.Skip(6))">
+                                                                +@(ViewModel.UserPermissions.Count - 6) más
+                                                            </span>
+                                                        }
+                                                    </div>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-secondary rounded-pill">Sin permisos</span>
+                                                }
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
                 </div>
             </div>
         </div>

@@ -2,12 +2,14 @@ using Mapster;
 using Microsoft.AspNetCore.Mvc;
 using OCR.Application.Interfaces;
 using OCR.Domain.Entities;
-using OCR.Shared.DTOs;
 using OCR.Infrastucture.Services;
+using OCR.Shared.DTOs;
 using OCR.WebAPI.Extensions;
+using Microsoft.AspNetCore.Authorization;
 
 namespace OCR.WebAPI.Controllers
 {
+    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class RolesController : ControllerBase
@@ -24,6 +26,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpPost]
+        [Authorize(Policy = "AdminSistema")]
         public async Task<ActionResult<RolModel>> CreateRol([FromBody] RolModel rolDto)
         {
             try
@@ -46,6 +49,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpGet]
+        [Authorize(Policy = "AdminTenant")]
         public ActionResult<IEnumerable<RolModel>> GetRoles()
         {
             try
@@ -61,6 +65,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpGet("available")]
+        [Authorize(Policy = "AdminTenant")]
         public async Task<ActionResult<IEnumerable<RolModel>>> GetAvailableRoles()
         {
             try
@@ -231,6 +236,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpGet("{id}")]
+        [Authorize(Policy = "AdminTenant")]
         public ActionResult<RolModel> GetRolById(int id)
         {
             try
@@ -251,6 +257,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpGet("clave/{clave}")]
+        [Authorize(Policy = "AdminTenant")]
         public ActionResult<RolModel> GetRolByClave(string clave)
         {
             try
@@ -271,6 +278,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpPut("{id}")]
+        [Authorize(Policy = "AdminSistema")]
         public async Task<ActionResult<RolModel>> UpdateRol(int id, [FromBody] RolModel rolDto)
         {
             try
@@ -298,6 +306,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpDelete("{id}")]
+        [Authorize(Policy = "AdminSistema")]
         public async Task<ActionResult> DeleteRol(int id)
         {
             try
@@ -312,6 +321,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpGet("{rolId}/permisos")]
+        [Authorize(Policy = "AdminTenant")]
         public async Task<ActionResult<List<PermisoModel>>> ObtenerPermisosRol(int rolId)
         {
             try
@@ -327,6 +337,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpPost("asignar-permiso")]
+        [Authorize(Policy = "AdminSistema")]
         public async Task<ActionResult> AsignarPermiso([FromBody] int rolId, int permisoId)
         {
             try
@@ -346,6 +357,7 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpPost("remover-permiso")]
+        [Authorize(Policy = "AdminSistema")]
         public async Task<ActionResult> RemoverPermiso([FromBody] int rolId, int permisoId)
         {
             try

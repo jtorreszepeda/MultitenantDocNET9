@@ -137,6 +137,11 @@ namespace OCR.Application
             return _usuarioRepository.GetUsuariosByTenantId(tenantId);
         }
 
+        public IEnumerable<Usuario> GetAllUsuarios()
+        {
+            return _usuarioRepository.GetAllUsuarios();
+        }
+
         public async Task UpdateUsuario(Usuario usuario)
         {
             usuario.FechaModificacion = DateTime.UtcNow;

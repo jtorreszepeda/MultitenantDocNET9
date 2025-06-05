@@ -65,6 +65,16 @@ namespace OCR.Infrastucture.Repositories
                 .ToList();
         }
 
+        public IEnumerable<Usuario> GetAllUsuarios()
+        {
+            return _context.Set<Usuario>()
+                .Include(u => u.UsuarioRoles)
+                    .ThenInclude(ur => ur.Rol)
+                .Include(u => u.UsuarioTenants)
+                    .ThenInclude(ut => ut.Tenant)
+                .ToList();
+        }
+
         public void UpdateUsuario(Usuario usuario)
         {
             _context.Set<Usuario>().Update(usuario);

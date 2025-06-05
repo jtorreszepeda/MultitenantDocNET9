@@ -1,6 +1,7 @@
 @page "/recursos/editar"
 @page "/recursos/editar/{Id:int}"
 @inject RecursoFormViewModel ViewModel
+@inject IAuthorizationServiceCustom AuthorizationServiceCustom
 @implements IDisposable
 
 <PageTitle>@ViewModel.PageTitle - OCR Sistema</PageTitle>
@@ -15,7 +16,20 @@
                 </button>
             </div>
 
-            @if (ViewModel.IsBusy)
+            @if (!canAccessForm)
+            {
+                <div class="alert alert-danger" role="alert">
+                    <h4 class="alert-heading">Acceso denegado</h4>
+                    <p>No tienes permisos suficientes para @(ViewModel.IsEditMode ? "editar" : "crear") recursos.</p>
+                    <hr>
+                    <p class="mb-0">
+                        <button class="btn btn-primary" @onclick="ViewModel.NavigateToRecursosList">
+                            <i class="bi bi-arrow-left"></i> Volver a Recursos
+                        </button>
+                    </p>
+                </div>
+            }
+            else if (ViewModel.IsBusy)
             {
                 <div class="text-center">
                     <div class="spinner-border" role="status">
@@ -35,7 +49,7 @@
                         }
                     </div>
                     <div class="card-body">
-                        <EditForm Model="@ViewModel.Recurso" OnValidSubmit="@ViewModel.SaveRecursoAsync">
+                        <EditForm Model="@ViewModel.Recurso" OnValidSubmit="@HandleValidSubmit">
                             <DataAnnotationsValidator />
                             <ValidationSummary class="text-danger" />
 
@@ -85,11 +99,40 @@
     [Parameter]
     public int? Id { get; set; }
 
+    private bool canAccessForm = false;
+
     protected override async Task OnInitializedAsync()
     {
         ViewModel.ResetForm();
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
-        await ViewModel.InitializeAsync(Id);
+        
+        // Verificar permisos según el modo (crear/editar)
+        if (Id.HasValue)
+        {
+            // Modo edición - verificar permiso de editar
+            canAccessForm = await AuthorizationServiceCustom.HasPermissionAsync("RECURSOS_EDITAR") 
+                           || await AuthorizationServiceCustom.IsSuperAdminAsync();
+        }
+        else
+        {
+            //Microsoft.AspNetCore.Authorization.IAuthorizationService
+            // Modo creación - verificar permiso de crear
+            canAccessForm = await AuthorizationServiceCustom.HasPermissionAsync("RECURSOS_CREAR") 
+                           || await AuthorizationServiceCustom.IsSuperAdminAsync();
+        }
+
+        if (canAccessForm)
+        {
+            await ViewModel.InitializeAsync(Id);
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        if (canAccessForm)
+        {
+            await ViewModel.SaveRecursoAsync();
+        }
     }
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

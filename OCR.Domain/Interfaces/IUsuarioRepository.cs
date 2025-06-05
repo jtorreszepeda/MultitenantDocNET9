@@ -13,6 +13,7 @@ namespace OCR.Domain.Interfaces
         Usuario GetUsuarioByEmail(string email);
         Task<Usuario> GetUsuarioByEmailAsync(string email);
         IEnumerable<Usuario> GetUsuariosByTenantId(int tenantId);
+        IEnumerable<Usuario> GetAllUsuarios();
         void UpdateUsuario(Usuario usuario);
         void DeleteUsuario(int id);
         

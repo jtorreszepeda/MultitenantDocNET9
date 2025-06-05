@@ -8,17 +8,23 @@ namespace OCR.ClientWASM.ViewModels
     {
         private readonly AuthenticationStateProvider _authenticationStateProvider;
         private readonly IAuthService _authService;
+        private readonly IAuthorizationServiceCustom _authorizationService;
 
         private string _userName = string.Empty;
         private string _tenantName = string.Empty;
         private bool _isAuthenticated = false;
+        private List<string> _userRoles = new();
+        private List<string> _userPermissions = new();
+        private int? _tenantId = null;
 
         public HomeViewModel(
             AuthenticationStateProvider authenticationStateProvider,
-            IAuthService authService)
+            IAuthService authService,
+            IAuthorizationServiceCustom authorizationService)
         {
             _authenticationStateProvider = authenticationStateProvider;
             _authService = authService;
+            _authorizationService = authorizationService;
             LoadDashboardCards(); // Cargar las tarjetas inmediatamente
         }
 
@@ -39,6 +45,28 @@ namespace OCR.ClientWASM.ViewModels
             get => _isAuthenticated;
             private set => SetProperty(ref _isAuthenticated, value);
         }
+
+        public List<string> UserRoles
+        {
+            get => _userRoles;
+            private set => SetProperty(ref _userRoles, value);
+        }
+
+        public List<string> UserPermissions
+        {
+            get => _userPermissions;
+            private set => SetProperty(ref _userPermissions, value);
+        }
+
+        public int? TenantId
+        {
+            get => _tenantId;
+            private set => SetProperty(ref _tenantId, value);
+        }
+
+        public string UserRolesDisplay => UserRoles.Any() ? string.Join(", ", UserRoles) : "Sin roles asignados";
+        
+        public string UserPermissionsDisplay => UserPermissions.Any() ? string.Join(", ", UserPermissions) : "Sin permisos asignados";
 
         public List<DashboardCard> DashboardCards { get; private set; } = new();
 
@@ -68,13 +96,39 @@ namespace OCR.ClientWASM.ViewModels
             {
                 IsAuthenticated = true;
                 UserName = authState.User.Identity.Name ?? "Usuario";
-                TenantName = authState.User.FindFirst("tenant")?.Value ?? "Sin organización";
+                
+                // Obtener información del tenant desde el ID del JWT
+                var tenantIdClaim = authState.User.FindFirst("tenant_id");
+                if (tenantIdClaim != null && int.TryParse(tenantIdClaim.Value, out int tenantId))
+                {
+                    TenantId = tenantId;
+                }
+
+                // Obtener información del tenant desde el local storage
+                var currentTenant = await _authService.GetCurrentTenantAsync();
+                if (currentTenant != null)
+                {
+                    TenantName = currentTenant.Nombre;
+                }
+                else
+                {
+                    TenantName = "Organización no disponible";
+                }
+
+                // Obtener roles del usuario usando el servicio de autorización
+                UserRoles = await _authorizationService.GetUserRolesAsync();
+
+                // Obtener permisos del usuario usando el servicio de autorización
+                UserPermissions = await _authorizationService.GetUserPermissionsAsync();
             }
             else
             {
                 IsAuthenticated = false;
                 UserName = string.Empty;
                 TenantName = string.Empty;
+                UserRoles = new List<string>();
+                UserPermissions = new List<string>();
+                TenantId = null;
             }
         }
 

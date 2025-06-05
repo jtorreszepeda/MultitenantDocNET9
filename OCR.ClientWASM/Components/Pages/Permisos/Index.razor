@@ -11,14 +11,14 @@
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h1 class="h3">Gestión de Permisos</h1>
                 <div>
-                    <button class="btn btn-primary me-2" @onclick="ViewModel.CreatePermiso">
-                        <i class="bi bi-plus-circle"></i> Nuevo Permiso
+                    <button class="btn btn-primary me-2" @onclick="ViewModel.CreatePermiso" title="Nuevo Permiso">
+                        <i class="fas fa-plus-circle"></i>
                     </button>
                     <div class="btn-group" role="group">
                         <input type="text" class="form-control" placeholder="Buscar permisos..." 
                                @bind="ViewModel.FiltroTexto" @oninput="OnFilterChange" />
-                        <button type="button" class="btn btn-outline-secondary" @onclick="ViewModel.ClearFilters">
-                            <i class="bi bi-x-circle"></i>
+                        <button type="button" class="btn btn-outline-secondary" @onclick="ViewModel.ClearFilters" title="Limpiar filtros">
+                            <i class="fas fa-times-circle"></i>
                         </button>
                     </div>
                 </div>
@@ -50,7 +50,9 @@
                     <p>@(ViewModel.HasFiltersApplied ? "No se encontraron permisos con los filtros aplicados." : "Aún no se han registrado permisos en el sistema.")</p>
                     <hr>
                     <p class="mb-0">
-                        <button class="btn btn-primary" @onclick="ViewModel.CreatePermiso">Crear primer permiso</button>
+                        <button class="btn btn-primary" @onclick="ViewModel.CreatePermiso" title="Crear primer permiso">
+                            <i class="fas fa-plus-circle"></i>
+                        </button>
                     </p>
                 </div>
             }
@@ -95,14 +97,14 @@
                                             <td>@permiso.FechaCreacion.ToString("dd/MM/yyyy")</td>
                                             <td>
                                                 <div class="btn-group" role="group">
-                                                    <button class="btn btn-sm btn-outline-primary" @onclick="() => ViewModel.EditPermiso(permiso.Id)" title="Editar">
-                                                        <i class="bi bi-pencil"></i>
+                                                    <button class="btn btn-sm btn-outline-primary" @onclick="() => ViewModel.EditPermiso(permiso.Id)" title="Editar permiso">
+                                                        <i class="fas fa-edit"></i>
                                                     </button>
                                                     <button class="btn btn-sm btn-outline-info" @onclick="() => ViewModel.ViewPermisoDetails(permiso.Id)" title="Ver detalles">
-                                                        <i class="bi bi-eye"></i>
+                                                        <i class="fas fa-eye"></i>
                                                     </button>
-                                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => ViewModel.ConfirmDelete(permiso)" title="Eliminar">
-                                                        <i class="bi bi-trash"></i>
+                                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => ViewModel.ConfirmDelete(permiso)" title="Eliminar permiso">
+                                                        <i class="fas fa-trash-alt"></i>
                                                     </button>
                                                 </div>
                                             </td>

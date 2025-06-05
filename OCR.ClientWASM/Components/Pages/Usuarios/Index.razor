@@ -11,8 +11,8 @@
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h1 class="h3">Gestión de Usuarios</h1>
                 <div>
-                    <button class="btn btn-primary me-2" @onclick="ViewModel.CreateUser">
-                        Crear Usuario
+                    <button class="btn btn-primary me-2" @onclick="ViewModel.CreateUser" title="Crear Usuario">
+                        <i class="fas fa-user-plus"></i>
                     </button>
                     <div class="btn-group" role="group">
                         <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
@@ -60,7 +60,9 @@
                     <p>@(ViewModel.HasFiltersApplied ? "No se encontraron usuarios con los filtros aplicados." : "Aún no se han registrado usuarios en el sistema.")</p>
                     <hr>
                     <p class="mb-0">
-                        <button class="btn btn-primary" @onclick="ViewModel.CreateUser">Registrar primer usuario</button>
+                        <button class="btn btn-primary" @onclick="ViewModel.CreateUser" title="Registrar primer usuario">
+                            <i class="fas fa-user-plus"></i>
+                        </button>
                     </p>
                 </div>
             }
@@ -146,11 +148,11 @@
                                             </td>
                                             <td>
                                                 <div class="btn-group" role="group">
-                                                    <button class="btn btn-sm btn-outline-primary" @onclick="() => ViewModel.EditUser(usuario.Id)">
-                                                        Editar
+                                                    <button class="btn btn-sm btn-outline-primary" @onclick="() => ViewModel.EditUser(usuario.Id)" title="Editar usuario">
+                                                        <i class="fas fa-edit"></i>
                                                     </button>
-                                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => ViewModel.ConfirmDelete(usuario)">
-                                                        Eliminar
+                                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => ViewModel.ConfirmDelete(usuario)" title="Eliminar usuario">
+                                                        <i class="fas fa-trash-alt"></i>
                                                     </button>
                                                 </div>
                                             </td>

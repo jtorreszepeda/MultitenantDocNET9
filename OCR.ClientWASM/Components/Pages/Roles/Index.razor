@@ -11,14 +11,14 @@
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h1 class="h3">Gestión de Roles</h1>
                 <div>
-                    <button class="btn btn-primary me-2" @onclick="ViewModel.CreateRole">
-                        <i class="bi bi-plus-circle"></i> Nuevo Rol
+                    <button class="btn btn-primary me-2" @onclick="ViewModel.CreateRole" title="Nuevo Rol">
+                        <i class="fas fa-plus-circle"></i>
                     </button>
                     <div class="btn-group" role="group">
                         <input type="text" class="form-control" placeholder="Buscar roles..." 
                                @bind="ViewModel.FiltroTexto" @oninput="OnFilterChange" />
-                        <button type="button" class="btn btn-outline-secondary" @onclick="ViewModel.ClearFilters">
-                            <i class="bi bi-x-circle"></i>
+                                                                                        <button type="button" class="btn btn-outline-secondary" @onclick="ViewModel.ClearFilters" title="Limpiar filtros">
+                            <i class="fas fa-times-circle"></i>
                         </button>
                     </div>
                 </div>
@@ -50,7 +50,9 @@
                     <p>@(ViewModel.HasFiltersApplied ? "No se encontraron roles con los filtros aplicados." : "Aún no se han registrado roles en el sistema.")</p>
                     <hr>
                     <p class="mb-0">
-                        <button class="btn btn-primary" @onclick="ViewModel.CreateRole">Crear primer rol</button>
+                        <button class="btn btn-primary" @onclick="ViewModel.CreateRole" title="Crear primer rol">
+                            <i class="fas fa-plus-circle"></i>
+                        </button>
                     </p>
                 </div>
             }
@@ -93,17 +95,17 @@
                                             </td>
                                             <td>
                                                 <div class="btn-group" role="group">
-                                                    <button class="btn btn-sm btn-outline-primary" @onclick="() => ViewModel.EditRole(rol.Id)" title="Editar">
-                                                        <i class="bi bi-pencil"></i>
+                                                    <button class="btn btn-sm btn-outline-primary" @onclick="() => ViewModel.EditRole(rol.Id)" title="Editar rol">
+                                                        <i class="fas fa-edit"></i>
                                                     </button>
                                                     <button class="btn btn-sm btn-outline-info" @onclick="() => ViewModel.ViewRoleDetails(rol.Id)" title="Ver detalles">
-                                                        <i class="bi bi-eye"></i>
+                                                        <i class="fas fa-eye"></i>
                                                     </button>
                                                     <button class="btn btn-sm btn-outline-warning" @onclick="() => ViewModel.ManagePermissions(rol.Id)" title="Gestionar permisos">
-                                                        <i class="bi bi-shield-lock"></i>
+                                                        <i class="fas fa-shield-alt"></i>
                                                     </button>
-                                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => ViewModel.ConfirmDelete(rol)" title="Eliminar">
-                                                        <i class="bi bi-trash"></i>
+                                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => ViewModel.ConfirmDelete(rol)" title="Eliminar rol">
+                                                        <i class="fas fa-trash-alt"></i>
                                                     </button>
                                                 </div>
                                             </td>

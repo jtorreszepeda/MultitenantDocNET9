@@ -10,8 +10,8 @@
         <div class="col-12">
             <div class="d-flex justify-content-between align-items-center mb-4">
                 <h1 class="h3">Gestión de Organizaciones</h1>
-                <button class="btn btn-primary" @onclick="ViewModel.CreateTenant">
-                    <i class="bi bi-plus-circle"></i> Nueva Organización
+                <button class="btn btn-primary" @onclick="ViewModel.CreateTenant" title="Nueva Organización">
+                    <i class="fas fa-plus-circle"></i>
                 </button>
             </div>
 
@@ -31,7 +31,9 @@
                     <p>Aún no se han registrado organizaciones en el sistema.</p>
                     <hr>
                     <p class="mb-0">
-                        <button class="btn btn-primary" @onclick="ViewModel.CreateTenant">Registrar primera organización</button>
+                        <button class="btn btn-primary" @onclick="ViewModel.CreateTenant" title="Registrar primera organización">
+                            <i class="fas fa-plus-circle"></i>
+                        </button>
                     </p>
                 </div>
             }
@@ -85,13 +87,13 @@
                                             <td>
                                                 <div class="btn-group" role="group">
                                                     <button class="btn btn-sm btn-outline-primary" @onclick="() => ViewModel.EditTenant(tenant.Id)" title="Editar">
-                                                        <i class="bi bi-pencil"></i>
+                                                        <i class="fas fa-edit"></i>
                                                     </button>
                                                     <button class="btn btn-sm btn-outline-info" @onclick="() => ViewModel.ViewUsers(tenant.Id)" title="Ver usuarios">
-                                                        <i class="bi bi-people"></i>
+                                                        <i class="fas fa-users"></i>
                                                     </button>
                                                     <button class="btn btn-sm btn-outline-danger" @onclick="() => ViewModel.ConfirmDelete(tenant)" title="Eliminar">
-                                                        <i class="bi bi-trash"></i>
+                                                        <i class="fas fa-trash-alt"></i>
                                                     </button>
                                                 </div>
                                             </td>

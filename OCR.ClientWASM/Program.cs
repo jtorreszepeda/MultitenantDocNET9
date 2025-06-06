@@ -8,6 +8,12 @@ using Mapster;
 using MapsterMapper;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
+
+// Habilitar debugging en desarrollo
+#if DEBUG
+builder.Logging.SetMinimumLevel(LogLevel.Debug);
+#endif
+
 builder.RootComponents.Add<App>("#app");
 
 // Configurar Mapster

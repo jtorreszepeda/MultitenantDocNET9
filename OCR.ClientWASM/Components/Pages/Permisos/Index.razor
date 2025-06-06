@@ -1,7 +1,7 @@
 @page "/permisos"
 @inject PermisosIndexViewModel ViewModel
 @inject IJSRuntime JSRuntime
-@inject IAuthorizationServiceCustom AuthorizationServiceCustom
+@inject IAuthService AuthService
 @implements IDisposable
 
 <PageTitle>Gestión de Permisos - OCR Sistema</PageTitle>
@@ -204,13 +204,13 @@
     protected override async Task OnInitializedAsync()
     {
         // Verificar permisos del usuario
-        canViewPermisos = await AuthorizationServiceCustom.HasPermissionAsync("PERMISOS_LEER") 
-                         || await AuthorizationServiceCustom.IsAdminTenantAsync() 
-                         || await AuthorizationServiceCustom.IsSuperAdminAsync();
+        canViewPermisos = await AuthService.HasPermissionAsync("PERMISOS_LEER") 
+                         || await AuthService.IsAdminTenantAsync() 
+                         || await AuthService.IsSuperAdminAsync();
         
-        canCreatePermisos = await AuthorizationServiceCustom.IsSuperAdminAsync();
-        canEditPermisos = await AuthorizationServiceCustom.IsSuperAdminAsync();
-        canDeletePermisos = await AuthorizationServiceCustom.IsSuperAdminAsync();
+        canCreatePermisos = await AuthService.IsSuperAdminAsync();
+        canEditPermisos = await AuthService.IsSuperAdminAsync();
+        canDeletePermisos = await AuthService.IsSuperAdminAsync();
 
         if (canViewPermisos)
         {

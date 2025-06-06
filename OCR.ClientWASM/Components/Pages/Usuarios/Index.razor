@@ -1,7 +1,7 @@
 @page "/usuarios"
 @inject UsuariosIndexViewModel ViewModel
 @inject IJSRuntime JSRuntime
-@inject IAuthorizationServiceCustom AuthorizationServiceCustom
+@inject IAuthService AuthService
 @implements IDisposable
 
 <PageTitle>Gestión de Usuarios - OCR Sistema</PageTitle>
@@ -235,9 +235,9 @@
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
         
         // Verificar permisos del usuario
-        canCreateUsers = await AuthorizationServiceCustom.HasPermissionAsync("USUARIOS_CREAR") || await AuthorizationServiceCustom.IsAdminTenantAsync();
-        canEditUsers = await AuthorizationServiceCustom.HasPermissionAsync("USUARIOS_EDITAR") || await AuthorizationServiceCustom.IsAdminTenantAsync();
-        canDeleteUsers = await AuthorizationServiceCustom.HasPermissionAsync("USUARIOS_ELIMINAR") || await AuthorizationServiceCustom.IsAdminTenantAsync();
+        canCreateUsers = await AuthService.HasPermissionAsync("USUARIOS_CREAR") || await AuthService.IsAdminTenantAsync();
+        canEditUsers = await AuthService.HasPermissionAsync("USUARIOS_EDITAR") || await AuthService.IsAdminTenantAsync();
+        canDeleteUsers = await AuthService.HasPermissionAsync("USUARIOS_ELIMINAR") || await AuthService.IsAdminTenantAsync();
         
         await ViewModel.LoadUsersAsync();
     }

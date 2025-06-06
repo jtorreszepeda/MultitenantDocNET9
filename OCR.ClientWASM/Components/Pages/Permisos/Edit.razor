@@ -1,6 +1,6 @@
 @page "/permisos/edit/{PermisoId:int}"
 @inject PermisoEditViewModel ViewModel
-@inject IAuthorizationServiceCustom AuthorizationServiceCustom
+@inject IAuthService AuthService
 @using System.ComponentModel.DataAnnotations
 
 <PageTitle>Editar Permiso - OCR Sistema</PageTitle>
@@ -130,7 +130,7 @@
     protected override async Task OnInitializedAsync()
     {
         // Verificar permisos del usuario
-        canEditPermisos = await AuthorizationServiceCustom.IsSuperAdminAsync();
+        canEditPermisos = await AuthService.IsSuperAdminAsync();
 
         if (canEditPermisos)
         {

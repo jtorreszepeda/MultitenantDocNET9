@@ -88,5 +88,30 @@ namespace OCR.Infrastucture.Repositories
                     (rp, permiso) => permiso)
                 .ToListAsync();
         }
+
+        // Nuevos métodos para obtener roles con permisos incluidos
+        public IEnumerable<Rol> GetRolesConPermisos()
+        {
+            return _context.Set<Rol>()
+                .Include(r => r.RolPermisos)
+                    .ThenInclude(rp => rp.Permiso)
+                .ToList();
+        }
+
+        public Rol GetRolByIdConPermisos(int id)
+        {
+            return _context.Set<Rol>()
+                .Include(r => r.RolPermisos)
+                    .ThenInclude(rp => rp.Permiso)
+                .FirstOrDefault(r => r.Id == id);
+        }
+
+        public Rol GetRolByClaveConPermisos(string clave)
+        {
+            return _context.Set<Rol>()
+                .Include(r => r.RolPermisos)
+                    .ThenInclude(rp => rp.Permiso)
+                .FirstOrDefault(r => r.Clave == clave);
+        }
     }
 }

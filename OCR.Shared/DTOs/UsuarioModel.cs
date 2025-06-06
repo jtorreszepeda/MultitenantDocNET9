@@ -25,6 +25,9 @@ namespace OCR.Shared.DTOs
         public string TenantNombre { get; set; } = string.Empty;
         public Dictionary<int, string> Roles { get; set; } = new();
 
+        // Lista de IDs de roles para facilitar la actualización
+        public List<int> RolesIds { get; set; } = new List<int>();
+
         // Contraseña opcional - solo requerida en el frontend durante registro
         public string Password { get; set; } = string.Empty;
 

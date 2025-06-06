@@ -5,7 +5,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace OCR.ClientWASM.ViewModels
 {
-    public class RegistroTenantViewModel : BaseViewModel
+    public class TenantRegistroViewModel : BaseViewModel
     {
         private readonly ITenantService _tenantService;
         private readonly NavigationManager _navigationManager;
@@ -13,7 +13,7 @@ namespace OCR.ClientWASM.ViewModels
         private TenantRegistroModel _registroModel = new();
         private bool _isRegistering = false;
 
-        public RegistroTenantViewModel(
+        public TenantRegistroViewModel(
             ITenantService tenantService,
             NavigationManager navigationManager)
         {

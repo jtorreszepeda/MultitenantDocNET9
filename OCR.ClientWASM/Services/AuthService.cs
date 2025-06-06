@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using Blazored.LocalStorage;
@@ -31,6 +32,8 @@ namespace OCR.ClientWASM.Services
             _authStateProvider = authStateProvider;
             _logger = logger;
         }
+
+        #region Login/Logout Methods
 
         public async Task<bool> LoginAsync(LoginDto loginRequest)
         {
@@ -71,7 +74,7 @@ namespace OCR.ClientWASM.Services
                             Activo = true
                         };
 
-                        // Guardar el token
+                        // Guardar el token y datos
                         await _localStorage.SetItemAsync(TOKEN_KEY, loginResponse.Token);
                         await _localStorage.SetItemAsync(USER_KEY, usuarioModel);
                         await _localStorage.SetItemAsync(TENANT_KEY, tenantModel);
@@ -123,22 +126,9 @@ namespace OCR.ClientWASM.Services
             }
         }
 
-        public async Task<bool> IsAuthenticatedAsync()
-        {
-            try
-            {
-                var token = await _localStorage.GetItemAsync<string>(TOKEN_KEY);
-                if (string.IsNullOrEmpty(token))
-                    return false;
+        #endregion
 
-                // Validar si el token no ha expirado
-                return await ValidateTokenAsync();
-            }
-            catch
-            {
-                return false;
-            }
-        }
+        #region Token Management
 
         public async Task<string?> GetTokenAsync()
         {
@@ -149,6 +139,256 @@ namespace OCR.ClientWASM.Services
             catch
             {
                 return null;
+            }
+        }
+
+        public async Task<bool> IsTokenValidAsync()
+        {
+            try
+            {
+                var token = await GetTokenAsync();
+                if (string.IsNullOrEmpty(token))
+                    return false;
+
+                return !IsTokenExpired(token);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error validando token");
+                return false;
+            }
+        }
+
+        public List<Claim> GetClaimsFromToken(string token)
+        {
+            try
+            {
+                // Decodificar JWT manualmente
+                var parts = token.Split('.');
+                if (parts.Length != 3)
+                {
+                    _logger.LogWarning("Token JWT inválido: formato incorrecto");
+                    return new List<Claim>();
+                }
+
+                // Decodificar el payload (segunda parte)
+                var payload = parts[1];
+
+                // Agregar padding si es necesario para Base64
+                var paddedPayload = payload.PadRight(payload.Length + (4 - payload.Length % 4) % 4, '=');
+
+                // Reemplazar caracteres URL-safe
+                paddedPayload = paddedPayload.Replace('-', '+').Replace('_', '/');
+
+                var payloadBytes = Convert.FromBase64String(paddedPayload);
+                var payloadJson = System.Text.Encoding.UTF8.GetString(payloadBytes);
+
+                var jwtPayload = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(payloadJson);
+
+                var claims = new List<Claim>();
+
+                foreach (var kvp in jwtPayload)
+                {
+                    var claimType = kvp.Key;
+                    var claimValue = kvp.Value;
+
+                    // Manejar arrays de claims (como roles y permisos)
+                    if (claimValue.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var item in claimValue.EnumerateArray())
+                        {
+                            if (item.ValueKind == JsonValueKind.String)
+                            {
+                                claims.Add(new Claim(claimType, item.GetString() ?? ""));
+                            }
+                        }
+                    }
+                    else if (claimValue.ValueKind == JsonValueKind.String)
+                    {
+                        claims.Add(new Claim(claimType, claimValue.GetString() ?? ""));
+                    }
+                    else if (claimValue.ValueKind == JsonValueKind.Number)
+                    {
+                        claims.Add(new Claim(claimType, claimValue.GetDecimal().ToString()));
+                    }
+                    else if (claimValue.ValueKind == JsonValueKind.True || claimValue.ValueKind == JsonValueKind.False)
+                    {
+                        claims.Add(new Claim(claimType, claimValue.GetBoolean().ToString()));
+                    }
+                }
+
+                return claims;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error leyendo claims del token");
+                return new List<Claim>();
+            }
+        }
+
+        public bool IsTokenExpired(string token)
+        {
+            try
+            {
+                var claims = GetClaimsFromToken(token);
+                var expClaim = claims.FirstOrDefault(c => c.Type == "exp");
+
+                if (expClaim == null)
+                {
+                    _logger.LogWarning("Token JWT no tiene claim de expiración");
+                    return true;
+                }
+
+                if (long.TryParse(expClaim.Value, out var exp))
+                {
+                    var expirationTime = DateTimeOffset.FromUnixTimeSeconds(exp);
+                    return expirationTime <= DateTimeOffset.UtcNow;
+                }
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error verificando expiración del token");
+                return true;
+            }
+        }
+
+        #endregion
+
+        #region Authorization Methods
+
+        public async Task<bool> HasPermissionAsync(string permission)
+        {
+            try
+            {
+                var token = await GetTokenAsync();
+                if (string.IsNullOrEmpty(token) || IsTokenExpired(token))
+                    return false;
+
+                var permissions = await GetUserPermissionsAsync();
+                return permissions.Contains(permission);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error verificando permiso: {Permission}", permission);
+                return false;
+            }
+        }
+
+        public async Task<bool> HasRoleAsync(string role)
+        {
+            try
+            {
+                var token = await GetTokenAsync();
+                if (string.IsNullOrEmpty(token) || IsTokenExpired(token))
+                    return false;
+
+                var roles = await GetUserRolesAsync();
+                return roles.Contains(role);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error verificando rol: {Role}", role);
+                return false;
+            }
+        }
+
+        public async Task<bool> IsSuperAdminAsync()
+        {
+            return await HasRoleAsync("SUPERADMIN");
+        }
+
+        public async Task<bool> IsAdminTenantAsync()
+        {
+            return await HasRoleAsync("ADMIN_TENANT") || await IsSuperAdminAsync();
+        }
+
+        public async Task<List<string>> GetUserPermissionsAsync()
+        {
+            try
+            {
+                var token = await GetTokenAsync();
+                if (string.IsNullOrEmpty(token) || IsTokenExpired(token))
+                    return new List<string>();
+
+                var claims = GetClaimsFromToken(token);
+                return claims
+                    .Where(c => c.Type == "permission")
+                    .Select(c => c.Value)
+                    .ToList();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error obteniendo permisos del usuario");
+                return new List<string>();
+            }
+        }
+
+        public async Task<List<string>> GetUserRolesAsync()
+        {
+            try
+            {
+                var token = await GetTokenAsync();
+                if (string.IsNullOrEmpty(token) || IsTokenExpired(token))
+                    return new List<string>();
+
+                var claims = GetClaimsFromToken(token);
+                return claims
+                    .Where(c => c.Type == ClaimTypes.Role)
+                    .Select(c => c.Value)
+                    .ToList();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error obteniendo roles del usuario");
+                return new List<string>();
+            }
+        }
+
+        public async Task<int?> GetCurrentTenantIdAsync()
+        {
+            try
+            {
+                var token = await GetTokenAsync();
+                if (string.IsNullOrEmpty(token) || IsTokenExpired(token))
+                    return null;
+
+                var claims = GetClaimsFromToken(token);
+                var tenantClaim = claims.FirstOrDefault(c => c.Type == "tenant_id");
+
+                if (tenantClaim != null && int.TryParse(tenantClaim.Value, out int tenantId))
+                {
+                    return tenantId;
+                }
+
+                return null;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error obteniendo tenant ID del usuario");
+                return null;
+            }
+        }
+
+        #endregion
+
+        #region User and Tenant Info
+
+        public async Task<bool> IsAuthenticatedAsync()
+        {
+            try
+            {
+                var token = await GetTokenAsync();
+                if (string.IsNullOrEmpty(token))
+                    return false;
+
+                // Validar si el token no ha expirado
+                return await IsTokenValidAsync();
+            }
+            catch
+            {
+                return false;
             }
         }
 
@@ -175,6 +415,10 @@ namespace OCR.ClientWASM.Services
                 return null;
             }
         }
+
+        #endregion
+
+        #region Validation and Initialization
 
         public async Task<bool> ValidateTokenAsync()
         {
@@ -229,5 +473,15 @@ namespace OCR.ClientWASM.Services
                 _logger.LogError(ex, "Error inicializando AuthService");
             }
         }
+
+        #endregion
+
+        #region Storage Constants (para uso por otras clases)
+
+        public static string TokenKey => TOKEN_KEY;
+        public static string UserKey => USER_KEY;
+        public static string TenantKey => TENANT_KEY;
+
+        #endregion
     }
 }

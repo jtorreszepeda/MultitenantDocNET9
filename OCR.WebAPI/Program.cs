@@ -80,6 +80,13 @@ builder.Services.AddAuthorization(options =>
         policy.RequireClaim("tenant_id"));
 });
 
+// Configurar autorización con políticas basadas en permisos
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("RequiresUsuariosCrear", policy =>
+        policy.RequireClaim("USUARIOS_CREAR"));
+});
+
 // Configurar CORS
 builder.Services.AddCors(options =>
 {

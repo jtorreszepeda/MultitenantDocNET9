@@ -1,7 +1,7 @@
 @page "/usuarios/edit/{Id:int}"
 @inject UsuarioEditViewModel ViewModel
 @inject IJSRuntime JSRuntime
-@inject IAuthorizationServiceCustom AuthorizationServiceCustom
+@inject IAuthService AuthService
 @implements IDisposable
 
 <PageTitle>Editar Usuario - OCR Sistema</PageTitle>
@@ -339,13 +339,13 @@
     protected override async Task OnInitializedAsync()
     {
         // Verificar permisos del usuario
-        canEditUsers = await AuthorizationServiceCustom.HasPermissionAsync("USUARIOS_EDITAR") 
-                      || await AuthorizationServiceCustom.IsAdminTenantAsync() 
-                      || await AuthorizationServiceCustom.IsSuperAdminAsync();
+        canEditUsers = await AuthService.HasPermissionAsync("USUARIOS_EDITAR") 
+                      || await AuthService.IsAdminTenantAsync() 
+                      || await AuthService.IsSuperAdminAsync();
         
-        canManageRoles = await AuthorizationServiceCustom.HasPermissionAsync("USUARIOS_ASIGNAR_ROLES") 
-                        || await AuthorizationServiceCustom.IsAdminTenantAsync() 
-                        || await AuthorizationServiceCustom.IsSuperAdminAsync();
+        canManageRoles = await AuthService.HasPermissionAsync("USUARIOS_ASIGNAR_ROLES") 
+                        || await AuthService.IsAdminTenantAsync() 
+                        || await AuthService.IsSuperAdminAsync();
 
         if (canEditUsers)
         {

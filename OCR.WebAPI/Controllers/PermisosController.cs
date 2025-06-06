@@ -3,24 +3,24 @@ using Microsoft.AspNetCore.Mvc;
 using OCR.Application.Interfaces;
 using OCR.Domain.Entities;
 using OCR.Shared.DTOs;
-using Microsoft.AspNetCore.Authorization;
+using OCR.WebAPI.Extensions;
 
 namespace OCR.WebAPI.Controllers
 {
-    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class PermisosController : ControllerBase
     {
         readonly IPermisoInteractor permisoInteractor;
+        readonly IAuthInteractor authInteractor;
 
-        public PermisosController(IPermisoInteractor permisoInteractor)
+        public PermisosController(IPermisoInteractor permisoInteractor, IAuthInteractor authInteractor)
         {
             this.permisoInteractor = permisoInteractor;
+            this.authInteractor = authInteractor;
         }
 
         [HttpPost]
-        [Authorize(Policy = "AdminSistema")]
         public async Task<ActionResult<PermisoModel>> CreatePermiso([FromBody] PermisoModel permisoDto)
         {
             try
@@ -28,6 +28,25 @@ namespace OCR.WebAPI.Controllers
                 if (!ModelState.IsValid)
                 {
                     return BadRequest(ModelState);
+                }
+
+                // Obtener información del usuario actual
+                var usuarioId = HttpContext.GetUserId();
+
+                if (!usuarioId.HasValue)
+                {
+                    return Unauthorized("Usuario no autenticado");
+                }
+
+                // Obtener roles del usuario
+                var rolesUsuario = await authInteractor.ObtenerRolesUsuario(usuarioId.Value);
+                var esSuperAdmin = rolesUsuario.Any(r => r.Clave == "SUPERADMIN");
+
+                // Verificar permisos
+                var tienePermiso = await authInteractor.VerificarPermisoUsuario(usuarioId.Value, "PERMISOS_CREAR");
+                if (!tienePermiso && !esSuperAdmin)
+                {
+                    return Forbid("No tiene permisos para crear permisos");
                 }
 
                 var permiso = permisoDto.Adapt<Permiso>();
@@ -43,11 +62,30 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpGet]
-        [Authorize(Policy = "AdminTenant")]
-        public ActionResult<IEnumerable<PermisoModel>> GetPermisos()
+        public async Task<ActionResult<IEnumerable<PermisoModel>>> GetPermisos()
         {
             try
             {
+                // Obtener información del usuario actual
+                var usuarioId = HttpContext.GetUserId();
+
+                if (!usuarioId.HasValue)
+                {
+                    return Unauthorized("Usuario no autenticado");
+                }
+
+                // Obtener roles del usuario
+                var rolesUsuario = await authInteractor.ObtenerRolesUsuario(usuarioId.Value);
+                var esSuperAdmin = rolesUsuario.Any(r => r.Clave == "SUPERADMIN");
+                var esAdminTenant = rolesUsuario.Any(r => r.Clave == "ADMIN_TENANT");
+
+                // Verificar permisos
+                var tienePermiso = await authInteractor.VerificarPermisoUsuario(usuarioId.Value, "PERMISOS_LEER");
+                if (!tienePermiso && !esSuperAdmin && !esAdminTenant)
+                {
+                    return Forbid("No tiene permisos para ver permisos");
+                }
+
                 var permisos = permisoInteractor.GetPermisos();
                 var permisosDto = permisos.Adapt<List<PermisoModel>>();
                 return Ok(permisosDto);
@@ -59,11 +97,30 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpGet("{id}")]
-        [Authorize(Policy = "AdminTenant")]
-        public ActionResult<PermisoModel> GetPermisoById(int id)
+        public async Task<ActionResult<PermisoModel>> GetPermisoById(int id)
         {
             try
             {
+                // Obtener información del usuario actual
+                var usuarioId = HttpContext.GetUserId();
+
+                if (!usuarioId.HasValue)
+                {
+                    return Unauthorized("Usuario no autenticado");
+                }
+
+                // Obtener roles del usuario
+                var rolesUsuario = await authInteractor.ObtenerRolesUsuario(usuarioId.Value);
+                var esSuperAdmin = rolesUsuario.Any(r => r.Clave == "SUPERADMIN");
+                var esAdminTenant = rolesUsuario.Any(r => r.Clave == "ADMIN_TENANT");
+
+                // Verificar permisos
+                var tienePermiso = await authInteractor.VerificarPermisoUsuario(usuarioId.Value, "PERMISOS_LEER");
+                if (!tienePermiso && !esSuperAdmin && !esAdminTenant)
+                {
+                    return Forbid("No tiene permisos para ver permisos");
+                }
+
                 var permiso = permisoInteractor.GetPermisoById(id);
                 if (permiso == null)
                 {
@@ -80,11 +137,30 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpGet("clave/{clave}")]
-        [Authorize(Policy = "AdminTenant")]
-        public ActionResult<PermisoModel> GetPermisoByClave(string clave)
+        public async Task<ActionResult<PermisoModel>> GetPermisoByClave(string clave)
         {
             try
             {
+                // Obtener información del usuario actual
+                var usuarioId = HttpContext.GetUserId();
+
+                if (!usuarioId.HasValue)
+                {
+                    return Unauthorized("Usuario no autenticado");
+                }
+
+                // Obtener roles del usuario
+                var rolesUsuario = await authInteractor.ObtenerRolesUsuario(usuarioId.Value);
+                var esSuperAdmin = rolesUsuario.Any(r => r.Clave == "SUPERADMIN");
+                var esAdminTenant = rolesUsuario.Any(r => r.Clave == "ADMIN_TENANT");
+
+                // Verificar permisos
+                var tienePermiso = await authInteractor.VerificarPermisoUsuario(usuarioId.Value, "PERMISOS_LEER");
+                if (!tienePermiso && !esSuperAdmin && !esAdminTenant)
+                {
+                    return Forbid("No tiene permisos para ver permisos");
+                }
+
                 var permiso = permisoInteractor.GetPermisoByClave(clave);
                 if (permiso == null)
                 {
@@ -101,7 +177,6 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpPut("{id}")]
-        [Authorize(Policy = "AdminSistema")]
         public async Task<ActionResult<PermisoModel>> UpdatePermiso(int id, [FromBody] PermisoModel permisoDto)
         {
             try
@@ -114,6 +189,25 @@ namespace OCR.WebAPI.Controllers
                 if (id != permisoDto.Id)
                 {
                     return BadRequest("El ID del permiso no coincide");
+                }
+
+                // Obtener información del usuario actual
+                var usuarioId = HttpContext.GetUserId();
+
+                if (!usuarioId.HasValue)
+                {
+                    return Unauthorized("Usuario no autenticado");
+                }
+
+                // Obtener roles del usuario
+                var rolesUsuario = await authInteractor.ObtenerRolesUsuario(usuarioId.Value);
+                var esSuperAdmin = rolesUsuario.Any(r => r.Clave == "SUPERADMIN");
+
+                // Verificar permisos
+                var tienePermiso = await authInteractor.VerificarPermisoUsuario(usuarioId.Value, "PERMISOS_EDITAR");
+                if (!tienePermiso && !esSuperAdmin)
+                {
+                    return Forbid("No tiene permisos para editar permisos");
                 }
 
                 var permiso = permisoDto.Adapt<Permiso>();
@@ -129,11 +223,29 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpDelete("{id}")]
-        [Authorize(Policy = "AdminSistema")]
         public async Task<ActionResult> DeletePermiso(int id)
         {
             try
             {
+                // Obtener información del usuario actual
+                var usuarioId = HttpContext.GetUserId();
+
+                if (!usuarioId.HasValue)
+                {
+                    return Unauthorized("Usuario no autenticado");
+                }
+
+                // Obtener roles del usuario
+                var rolesUsuario = await authInteractor.ObtenerRolesUsuario(usuarioId.Value);
+                var esSuperAdmin = rolesUsuario.Any(r => r.Clave == "SUPERADMIN");
+
+                // Verificar permisos
+                var tienePermiso = await authInteractor.VerificarPermisoUsuario(usuarioId.Value, "PERMISOS_ELIMINAR");
+                if (!tienePermiso && !esSuperAdmin)
+                {
+                    return Forbid("No tiene permisos para eliminar permisos");
+                }
+
                 await permisoInteractor.DeletePermiso(id);
                 return NoContent();
             }
@@ -144,11 +256,30 @@ namespace OCR.WebAPI.Controllers
         }
 
         [HttpGet("rol/{rolId}")]
-        [Authorize(Policy = "AdminTenant")]
-        public ActionResult<IEnumerable<Permiso>> GetPermisosByRol(int rolId)
+        public async Task<ActionResult<IEnumerable<Permiso>>> GetPermisosByRol(int rolId)
         {
             try
             {
+                // Obtener información del usuario actual
+                var usuarioId = HttpContext.GetUserId();
+
+                if (!usuarioId.HasValue)
+                {
+                    return Unauthorized("Usuario no autenticado");
+                }
+
+                // Obtener roles del usuario
+                var rolesUsuario = await authInteractor.ObtenerRolesUsuario(usuarioId.Value);
+                var esSuperAdmin = rolesUsuario.Any(r => r.Clave == "SUPERADMIN");
+                var esAdminTenant = rolesUsuario.Any(r => r.Clave == "ADMIN_TENANT");
+
+                // Verificar permisos
+                var tienePermiso = await authInteractor.VerificarPermisoUsuario(usuarioId.Value, "PERMISOS_LEER");
+                if (!tienePermiso && !esSuperAdmin && !esAdminTenant)
+                {
+                    return Forbid("No tiene permisos para ver permisos de roles");
+                }
+
                 var permisos = permisoInteractor.GetPermisosByRol(rolId);
                 return Ok(permisos);
             }

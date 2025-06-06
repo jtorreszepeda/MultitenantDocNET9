@@ -193,9 +193,7 @@ namespace OCR.ClientWASM.Services
         {
             try
             {
-                var request = new { RolId = rolId, PermisoId = permisoId };
-                var content = new StringContent(JsonSerializer.Serialize(request), Encoding.UTF8, "application/json");
-                var response = await _httpClient.PostAsync("/api/roles/asignar-permiso", content);
+                var response = await _httpClient.PostAsync($"/api/roles/{rolId}/permisos/{permisoId}/asignar", null);
                 return response.IsSuccessStatusCode;
             }
             catch (Exception ex)
@@ -209,9 +207,7 @@ namespace OCR.ClientWASM.Services
         {
             try
             {
-                var request = new { RolId = rolId, PermisoId = permisoId };
-                var content = new StringContent(JsonSerializer.Serialize(request), Encoding.UTF8, "application/json");
-                var response = await _httpClient.PostAsync("/api/roles/remover-permiso", content);
+                var response = await _httpClient.PostAsync($"/api/roles/{rolId}/permisos/{permisoId}/remover", null);
                 return response.IsSuccessStatusCode;
             }
             catch (Exception ex)

@@ -39,15 +39,13 @@ namespace OCR.WebAPI.Mappers
                 .NewConfig()
                 .Map(dest => dest.FechaCreacion, src => DateTime.UtcNow)
                 .Ignore(dest => dest.FechaModificacion)
-                .Ignore(dest => dest.UsuarioRoles)
-                .Ignore(dest => dest.RolPermisos);
+                .Ignore(dest => dest.UsuarioRoles);
 
             // PermisoModel -> Permiso (para creación/edición de permisos)
             TypeAdapterConfig<PermisoModel, Permiso>
                 .NewConfig()
                 .Map(dest => dest.FechaCreacion, src => DateTime.UtcNow)
-                .Ignore(dest => dest.FechaModificacion)
-                .Ignore(dest => dest.RolPermisos);
+                .Ignore(dest => dest.FechaModificacion);
 
             // RecursoModel -> Recurso
             TypeAdapterConfig<RecursoModel, Recurso>

@@ -22,7 +22,6 @@ builder.Services.AddScoped<CustomAuthStateProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider>(provider => 
     provider.GetRequiredService<CustomAuthStateProvider>());
 builder.Services.AddScoped<IAuthService, AuthService>();
-builder.Services.AddScoped<IAuthorizationServiceCustom, AuthorizationServiceCustom>();
 
 // Configurar autorización
 builder.Services.AddAuthorizationCore();
@@ -44,8 +43,8 @@ builder.Services.AddScoped<IPermisoService, PermisoService>();
 // Registrar ViewModels
 builder.Services.AddScoped<LoginViewModel>();
 builder.Services.AddScoped<HomeViewModel>();
-builder.Services.AddScoped<RegistroTenantViewModel>();
-builder.Services.AddScoped<RegistroUsuarioViewModel>();
+builder.Services.AddScoped<TenantRegistroViewModel>();
+builder.Services.AddScoped<UsuariosRegistroViewModel>();
 builder.Services.AddScoped<UsuariosIndexViewModel>();
 builder.Services.AddScoped<UsuarioEditViewModel>();
 builder.Services.AddScoped<TenantsIndexViewModel>();

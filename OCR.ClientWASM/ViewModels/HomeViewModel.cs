@@ -8,7 +8,6 @@ namespace OCR.ClientWASM.ViewModels
     {
         private readonly AuthenticationStateProvider _authenticationStateProvider;
         private readonly IAuthService _authService;
-        private readonly IAuthorizationServiceCustom _authorizationService;
 
         private string _userName = string.Empty;
         private string _tenantName = string.Empty;
@@ -19,12 +18,10 @@ namespace OCR.ClientWASM.ViewModels
 
         public HomeViewModel(
             AuthenticationStateProvider authenticationStateProvider,
-            IAuthService authService,
-            IAuthorizationServiceCustom authorizationService)
+            IAuthService authService)
         {
             _authenticationStateProvider = authenticationStateProvider;
             _authService = authService;
-            _authorizationService = authorizationService;
             LoadDashboardCards(); // Cargar las tarjetas inmediatamente
         }
 
@@ -116,10 +113,10 @@ namespace OCR.ClientWASM.ViewModels
                 }
 
                 // Obtener roles del usuario usando el servicio de autorización
-                UserRoles = await _authorizationService.GetUserRolesAsync();
+                UserRoles = await _authService.GetUserRolesAsync();
 
                 // Obtener permisos del usuario usando el servicio de autorización
-                UserPermissions = await _authorizationService.GetUserPermissionsAsync();
+                UserPermissions = await _authService.GetUserPermissionsAsync();
             }
             else
             {

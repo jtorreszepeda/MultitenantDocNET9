@@ -1,7 +1,7 @@
 @page "/roles"
 @inject RolesIndexViewModel ViewModel
 @inject IJSRuntime JSRuntime
-@inject IAuthorizationServiceCustom AuthorizationServiceCustom
+@inject IAuthService AuthService
 @implements IDisposable
 
 <PageTitle>Gestión de Roles - OCR Sistema</PageTitle>
@@ -209,14 +209,14 @@
     protected override async Task OnInitializedAsync()
     {
         // Verificar permisos del usuario
-        canViewRoles = await AuthorizationServiceCustom.HasPermissionAsync("ROLES_LEER") 
-                      || await AuthorizationServiceCustom.IsAdminTenantAsync() 
-                      || await AuthorizationServiceCustom.IsSuperAdminAsync();
+        canViewRoles = await AuthService.HasPermissionAsync("ROLES_LEER") 
+                      || await AuthService.IsAdminTenantAsync() 
+                      || await AuthService.IsSuperAdminAsync();
         
-        canCreateRoles = await AuthorizationServiceCustom.IsSuperAdminAsync();
-        canEditRoles = await AuthorizationServiceCustom.IsSuperAdminAsync();
-        canDeleteRoles = await AuthorizationServiceCustom.IsSuperAdminAsync();
-        canManagePermissions = await AuthorizationServiceCustom.IsSuperAdminAsync();
+        canCreateRoles = await AuthService.IsSuperAdminAsync();
+        canEditRoles = await AuthService.IsSuperAdminAsync();
+        canDeleteRoles = await AuthService.IsSuperAdminAsync();
+        canManagePermissions = await AuthService.IsSuperAdminAsync();
 
         if (canViewRoles)
         {

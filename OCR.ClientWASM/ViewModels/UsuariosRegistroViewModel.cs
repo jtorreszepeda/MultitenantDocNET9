@@ -5,7 +5,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace OCR.ClientWASM.ViewModels
 {
-    public class RegistroUsuarioViewModel : BaseViewModel
+    public class UsuariosRegistroViewModel : BaseViewModel
     {
         private readonly IUsuarioService _usuarioService;
         private readonly IRolService _rolService;
@@ -16,7 +16,7 @@ namespace OCR.ClientWASM.ViewModels
         private bool _isRegistering = false;
         private bool _isLoadingRoles = false;
 
-        public RegistroUsuarioViewModel(
+        public UsuariosRegistroViewModel(
             IUsuarioService usuarioService,
             IRolService rolService,
             NavigationManager navigationManager)
@@ -197,6 +197,13 @@ namespace OCR.ClientWASM.ViewModels
             if (string.IsNullOrWhiteSpace(RegistroModel.PasswordConfirm))
             {
                 validationResults.Add(new ValidationResult("La confirmación de contraseña es requerida", new[] { nameof(RegistroModel.PasswordConfirm) }));
+                isValid = false;
+            }
+
+            //Validar el rol
+            if (RegistroModel.Roles.Count == 0)
+            {
+                validationResults.Add(new ValidationResult("Debe seleccionar al menos un rol", new[] { nameof(RegistroModel.Roles) }));
                 isValid = false;
             }
 

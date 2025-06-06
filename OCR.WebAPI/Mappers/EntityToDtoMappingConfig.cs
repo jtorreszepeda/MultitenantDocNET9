@@ -25,6 +25,12 @@ namespace OCR.WebAPI.Mappers
                         .Where(ur => ur.Rol != null)
                         .ToDictionary(ur => ur.Rol.Id, ur => ur.Rol.Nombre ?? string.Empty)
                     : new Dictionary<int, string>())
+                .Map(dest => dest.RolesIds, src => src.UsuarioRoles != null 
+                    ? src.UsuarioRoles
+                        .Where(ur => ur.Rol != null)
+                        .Select(ur => ur.Rol.Id)
+                        .ToList()
+                    : new List<int>())
                 .Ignore(dest => dest.Password) // Solo se usa para entrada de datos
                 .Ignore(dest => dest.PasswordConfirm); // Solo se usa para entrada de datos
 
@@ -36,7 +42,19 @@ namespace OCR.WebAPI.Mappers
             // Rol Entity -> RolModel
             TypeAdapterConfig<Rol, RolModel>
                 .NewConfig()
-                .Map(dest => dest.Descripcion, src => src.Descripcion ?? string.Empty);
+                .Map(dest => dest.Descripcion, src => src.Descripcion ?? string.Empty)
+                .Map(dest => dest.Permisos, src => src.RolPermisos != null 
+                    ? src.RolPermisos
+                        .Where(rp => rp.Permiso != null)
+                        .Select(rp => rp.Permiso.Adapt<PermisoModel>())
+                        .ToList()
+                    : new List<PermisoModel>())
+                .Map(dest => dest.PermisosIds, src => src.RolPermisos != null 
+                    ? src.RolPermisos
+                        .Where(rp => rp.Permiso != null)
+                        .Select(rp => rp.Permiso.Id)
+                        .ToList()
+                    : new List<int>());
 
             // Permiso Entity -> PermisoModel
             TypeAdapterConfig<Permiso, PermisoModel>

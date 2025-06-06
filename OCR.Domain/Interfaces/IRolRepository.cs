@@ -18,5 +18,10 @@ namespace OCR.Domain.Interfaces
         void AsignarPermisoARol(int rolId, int permisoId);
         void RemoverPermisoDeRol(int rolId, int permisoId);
         Task<List<Permiso>> ObtenerPermisosRol(int rolId);
+        
+        // Métodos para obtener roles con permisos incluidos
+        IEnumerable<Rol> GetRolesConPermisos();
+        Rol GetRolByIdConPermisos(int id);
+        Rol GetRolByClaveConPermisos(string clave);
     }
 } 

@@ -11,5 +11,7 @@ namespace OCR.Application.Interfaces
         Task<List<Tenant>> ObtenerTenantsUsuario(int usuarioId);
         Task<bool> VerificarPermisoUsuario(int usuarioId, string clavePermiso);
         Task<bool> VerificarUsuarioEnTenant(int usuarioId, int tenantId);
+
+        string ValidarUsuario(int? usuarioId, string permiso);
     }
-} 
+}

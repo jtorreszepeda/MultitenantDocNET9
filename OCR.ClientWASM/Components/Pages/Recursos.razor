@@ -1,7 +1,7 @@
 @page "/recursos"
 @inject RecursosViewModel ViewModel
 @inject IJSRuntime JS
-@inject IAuthorizationServiceCustom AuthorizationServiceCustom
+@inject IAuthService AuthService
 @implements IDisposable
 
 <PageTitle>Recursos - OCR Sistema</PageTitle>
@@ -140,18 +140,18 @@
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
         
         // Verificar permisos del usuario
-        canViewRecursos = await AuthorizationServiceCustom.HasPermissionAsync("RECURSOS_LEER") 
-                         || await AuthorizationServiceCustom.IsAdminTenantAsync()
-                         || await AuthorizationServiceCustom.IsSuperAdminAsync();
+        canViewRecursos = await AuthService.HasPermissionAsync("RECURSOS_LEER") 
+                         || await AuthService.IsAdminTenantAsync()
+                         || await AuthService.IsSuperAdminAsync();
         
-        canCreateRecursos = await AuthorizationServiceCustom.HasPermissionAsync("RECURSOS_CREAR") 
-                           || await AuthorizationServiceCustom.IsSuperAdminAsync();
+        canCreateRecursos = await AuthService.HasPermissionAsync("RECURSOS_CREAR") 
+                           || await AuthService.IsSuperAdminAsync();
         
-        canEditRecursos = await AuthorizationServiceCustom.HasPermissionAsync("RECURSOS_EDITAR") 
-                         || await AuthorizationServiceCustom.IsSuperAdminAsync();
+        canEditRecursos = await AuthService.HasPermissionAsync("RECURSOS_EDITAR") 
+                         || await AuthService.IsSuperAdminAsync();
         
-        canDeleteRecursos = await AuthorizationServiceCustom.HasPermissionAsync("RECURSOS_ELIMINAR") 
-                           || await AuthorizationServiceCustom.IsSuperAdminAsync();
+        canDeleteRecursos = await AuthService.HasPermissionAsync("RECURSOS_ELIMINAR") 
+                           || await AuthService.IsSuperAdminAsync();
 
         if (canViewRecursos)
         {

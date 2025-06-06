@@ -102,10 +102,6 @@ namespace OCR.Infrastucture.Migrations
                 // Permisos Administrativos
                 new Permiso { Clave = "ADMIN_SISTEMA", Nombre = "Administrador del Sistema", Descripcion = "Acceso total al sistema" },
                 new Permiso { Clave = "CONFIGURACION_SISTEMA", Nombre = "Configuración del Sistema", Descripcion = "Permite modificar configuraciones del sistema" },
-
-                // Permisos de Reportes
-                new Permiso { Clave = "REPORTES_VER", Nombre = "Ver Reportes", Descripcion = "Permite ver reportes del sistema" },
-                new Permiso { Clave = "REPORTES_EXPORTAR", Nombre = "Exportar Reportes", Descripcion = "Permite exportar reportes" }
             };
 
             await context.Permisos.AddRangeAsync(permisos);
@@ -182,7 +178,7 @@ namespace OCR.Infrastucture.Migrations
             var permisosAdminTenant = new string[]
             {
                 "USUARIOS_LEER", "USUARIOS_CREAR", "USUARIOS_EDITAR", "USUARIOS_ELIMINAR", "USUARIOS_ASIGNAR_ROLES",
-                "ROLES_LEER", 
+                "ROLES_LEER", "ROLES_EDITAR",
                 "RECURSOS_LEER", "RECURSOS_CREAR", "RECURSOS_EDITAR", "RECURSOS_ELIMINAR",
                 "REPORTES_VER", "REPORTES_EXPORTAR"
             };
@@ -197,8 +193,7 @@ namespace OCR.Infrastucture.Migrations
             var operadorRol = roles.First(r => r.Clave == "USUARIO_OPERADOR");
             var permisosOperador = new string[]
             {
-                "RECURSOS_LEER", "RECURSOS_CREAR", "RECURSOS_EDITAR",
-                "REPORTES_VER"
+                "RECURSOS_LEER", "RECURSOS_CREAR", "RECURSOS_EDITAR"
             };
             
             foreach (var clavePermiso in permisosOperador)
@@ -211,8 +206,7 @@ namespace OCR.Infrastucture.Migrations
             var consultaRol = roles.First(r => r.Clave == "USUARIO_CONSULTA");
             var permisosConsulta = new string[]
             {
-                "RECURSOS_LEER",
-                "REPORTES_VER"
+                "RECURSOS_LEER"
             };
             
             foreach (var clavePermiso in permisosConsulta)

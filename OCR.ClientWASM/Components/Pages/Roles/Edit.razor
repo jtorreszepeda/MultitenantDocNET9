@@ -1,6 +1,6 @@
 @page "/roles/edit/{RolId:int}"
 @inject RolEditViewModel ViewModel
-@inject IAuthorizationServiceCustom AuthorizationServiceCustom
+@inject IAuthService AuthService
 @using System.ComponentModel.DataAnnotations
 
 <PageTitle>Editar Rol - OCR Sistema</PageTitle>
@@ -97,6 +97,8 @@
                                                 <i class="bi bi-info-circle me-2"></i>
                                                 <strong>Total de permisos asignados:</strong> @ViewModel.PermisosAsignados.Count de
                                                 @ViewModel.TodosLosPermisos.Count
+                                                <br>
+                                                <small class="text-muted">Los cambios se aplicarán al guardar el formulario</small>
                                             </div>
 
                                             <!-- Accordion para permisos por categoría -->
@@ -248,8 +250,8 @@
     protected override async Task OnInitializedAsync()
     {
         // Verificar permisos del usuario
-        canEditRoles = await AuthorizationServiceCustom.IsSuperAdminAsync();
-        canManagePermissions = await AuthorizationServiceCustom.IsSuperAdminAsync();
+        canEditRoles = await AuthService.IsSuperAdminAsync();
+        canManagePermissions = await AuthService.IsSuperAdminAsync();
 
         if (canEditRoles)
         {
@@ -271,6 +273,7 @@
         if (canManagePermissions)
         {
             await ViewModel.TogglePermisoAsync(permiso);
+            await ViewModel.LoadRoleAsync(RolId);
         }
     }
 }

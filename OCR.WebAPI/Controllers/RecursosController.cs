@@ -3,12 +3,10 @@ using Microsoft.AspNetCore.Mvc;
 using OCR.Application.Interfaces;
 using OCR.Domain.Entities;
 using OCR.Shared.DTOs;
-using Microsoft.AspNetCore.Authorization;
 using OCR.WebAPI.Extensions;
 
 namespace OCR.WebAPI.Controllers
 {
-    [Authorize]
     [ApiController]
     [Route("api/[controller]")]
     public class RecursosController : ControllerBase
@@ -34,7 +32,7 @@ namespace OCR.WebAPI.Controllers
 
                 // Obtener información del usuario actual
                 var usuarioId = HttpContext.GetUserId();
-                
+
                 if (!usuarioId.HasValue)
                 {
                     return Unauthorized("Usuario no autenticado");
@@ -70,7 +68,7 @@ namespace OCR.WebAPI.Controllers
             {
                 // Obtener información del usuario actual
                 var usuarioId = HttpContext.GetUserId();
-                
+
                 if (!usuarioId.HasValue)
                 {
                     return Unauthorized("Usuario no autenticado");
@@ -105,7 +103,7 @@ namespace OCR.WebAPI.Controllers
             {
                 // Obtener información del usuario actual
                 var usuarioId = HttpContext.GetUserId();
-                
+
                 if (!usuarioId.HasValue)
                 {
                     return Unauthorized("Usuario no autenticado");
@@ -155,7 +153,7 @@ namespace OCR.WebAPI.Controllers
 
                 // Obtener información del usuario actual
                 var usuarioId = HttpContext.GetUserId();
-                
+
                 if (!usuarioId.HasValue)
                 {
                     return Unauthorized("Usuario no autenticado");
@@ -191,7 +189,7 @@ namespace OCR.WebAPI.Controllers
             {
                 // Obtener información del usuario actual
                 var usuarioId = HttpContext.GetUserId();
-                
+
                 if (!usuarioId.HasValue)
                 {
                     return Unauthorized("Usuario no autenticado");

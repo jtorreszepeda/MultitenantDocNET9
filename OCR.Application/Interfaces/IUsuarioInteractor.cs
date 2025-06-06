@@ -4,7 +4,8 @@ namespace OCR.Application.Interfaces
 {
     public interface IUsuarioInteractor
     {
-        Task CreateUsuario(Usuario usuario);
+        Task<Usuario> CreateUsuario(Usuario usuario);
+        Task<Usuario> CreateUsuarioConRolesYTenant(Usuario usuario, List<int> roleIds, int? tenantId);
         Usuario GetUsuarioById(int id);
         Usuario GetUsuarioByEmail(string email);
         IEnumerable<Usuario> GetUsuariosByTenant(int tenantId);
@@ -20,8 +21,8 @@ namespace OCR.Application.Interfaces
         
         // Métodos relacionados con roles
         Task<List<Rol>> ObtenerRolesUsuario(int usuarioId);
-
-        // Método para crear usuario con roles y tenant automático para la aplicación multitenant
-        Task<Usuario> CreateUsuarioConRolesYTenant(Usuario usuario, List<int> roleIds, int? tenantId = null);
+        
+        // Método para actualizar usuario con roles
+        Task UpdateUsuarioConRoles(Usuario usuario, List<int> rolesIds);
     }
 } 

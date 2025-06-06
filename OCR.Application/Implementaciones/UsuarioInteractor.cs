@@ -23,10 +23,11 @@ namespace OCR.Application
             _unitOfWork = unitOfWork;
         }
 
-        public async Task CreateUsuario(Usuario usuario)
+        public async Task<Usuario> CreateUsuario(Usuario usuario)
         {
             _usuarioRepository.CreateUsuario(usuario);
             await _unitOfWork.SaveChangesAsync();
+            return usuario;
         }
 
         public async Task<Usuario> CreateUsuarioConRolesYTenant(Usuario usuario, List<int> roleIds, int? tenantId = null)
@@ -182,6 +183,35 @@ namespace OCR.Application
         public async Task<List<Rol>> ObtenerRolesUsuario(int usuarioId)
         {
             return await _usuarioRepository.ObtenerRolesUsuario(usuarioId);
+        }
+
+        public async Task UpdateUsuarioConRoles(Usuario usuario, List<int> rolesIds)
+        {
+            // Actualizar el usuario básico
+            usuario.FechaModificacion = DateTime.UtcNow;
+            _usuarioRepository.UpdateUsuario(usuario);
+
+            // Obtener roles actuales del usuario
+            var rolesActuales = await _usuarioRepository.ObtenerRolesUsuario(usuario.Id);
+            var rolesActualesIds = rolesActuales.Select(r => r.Id).ToList();
+
+            // Determinar roles a agregar y a remover
+            var rolesAAgregar = rolesIds.Except(rolesActualesIds).ToList();
+            var rolesARemover = rolesActualesIds.Except(rolesIds).ToList();
+
+            // Agregar nuevos roles
+            foreach (var rolId in rolesAAgregar)
+            {
+                _usuarioRepository.AsignarRolAUsuario(usuario.Id, rolId);
+            }
+
+            // Remover roles que ya no están asignados
+            foreach (var rolId in rolesARemover)
+            {
+                _usuarioRepository.RemoverRolDeUsuario(usuario.Id, rolId);
+            }
+
+            await _unitOfWork.SaveChangesAsync();
         }
     }
 } 

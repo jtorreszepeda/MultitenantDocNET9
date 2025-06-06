@@ -1,7 +1,7 @@
 @page "/recursos/editar"
 @page "/recursos/editar/{Id:int}"
 @inject RecursoFormViewModel ViewModel
-@inject IAuthorizationServiceCustom AuthorizationServiceCustom
+@inject IAuthService AuthService
 @implements IDisposable
 
 <PageTitle>@ViewModel.PageTitle - OCR Sistema</PageTitle>
@@ -110,15 +110,15 @@
         if (Id.HasValue)
         {
             // Modo edición - verificar permiso de editar
-            canAccessForm = await AuthorizationServiceCustom.HasPermissionAsync("RECURSOS_EDITAR") 
-                           || await AuthorizationServiceCustom.IsSuperAdminAsync();
+            canAccessForm = await AuthService.HasPermissionAsync("RECURSOS_EDITAR") 
+                           || await AuthService.IsSuperAdminAsync();
         }
         else
         {
             //Microsoft.AspNetCore.Authorization.IAuthorizationService
             // Modo creación - verificar permiso de crear
-            canAccessForm = await AuthorizationServiceCustom.HasPermissionAsync("RECURSOS_CREAR") 
-                           || await AuthorizationServiceCustom.IsSuperAdminAsync();
+            canAccessForm = await AuthService.HasPermissionAsync("RECURSOS_CREAR") 
+                           || await AuthService.IsSuperAdminAsync();
         }
 
         if (canAccessForm)

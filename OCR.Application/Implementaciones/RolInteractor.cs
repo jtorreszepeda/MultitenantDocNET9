@@ -65,5 +65,50 @@ namespace OCR.Application
         {
             return await _rolRepository.ObtenerPermisosRol(rolId);
         }
+
+        public async Task UpdateRolConPermisos(Rol rol, List<int> permisosIds)
+        {
+            // Actualizar el rol básico
+            rol.FechaModificacion = DateTime.UtcNow;
+            _rolRepository.UpdateRol(rol);
+
+            // Obtener permisos actuales del rol
+            var permisosActuales = await _rolRepository.ObtenerPermisosRol(rol.Id);
+            var permisosActualesIds = permisosActuales.Select(p => p.Id).ToList();
+
+            // Determinar permisos a agregar y a remover
+            var permisosAAgregar = permisosIds.Except(permisosActualesIds).ToList();
+            var permisosARemover = permisosActualesIds.Except(permisosIds).ToList();
+
+            // Agregar nuevos permisos
+            foreach (var permisoId in permisosAAgregar)
+            {
+                _rolRepository.AsignarPermisoARol(rol.Id, permisoId);
+            }
+
+            // Remover permisos que ya no están asignados
+            foreach (var permisoId in permisosARemover)
+            {
+                _rolRepository.RemoverPermisoDeRol(rol.Id, permisoId);
+            }
+
+            await _unitOfWork.SaveChangesAsync();
+        }
+
+        // Métodos para obtener roles con permisos incluidos
+        public IEnumerable<Rol> GetRolesConPermisos()
+        {
+            return _rolRepository.GetRolesConPermisos();
+        }
+
+        public Rol GetRolByIdConPermisos(int id)
+        {
+            return _rolRepository.GetRolByIdConPermisos(id);
+        }
+
+        public Rol GetRolByClaveConPermisos(string clave)
+        {
+            return _rolRepository.GetRolByClaveConPermisos(clave);
+        }
     }
 } 

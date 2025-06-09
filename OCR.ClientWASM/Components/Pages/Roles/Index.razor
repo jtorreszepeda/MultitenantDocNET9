@@ -38,22 +38,22 @@
                 </div>
             }
 
-            @if (!canViewRoles)
+            @if (!permissionsChecked || (ViewModel.IsBusy || !isInitialized))
+            {
+                <div class="text-center">
+                    <div class="spinner-border" role="status">
+                        <span class="visually-hidden">Cargando...</span>
+                    </div>
+                    <p class="mt-2">@(permissionsChecked ? "Cargando roles..." : "Verificando permisos...")</p>
+                </div>
+            }
+            else if (!canViewRoles)
             {
                 <div class="alert alert-warning" role="alert">
                     <h4 class="alert-heading">Acceso restringido</h4>
                     <p>No tienes permisos para ver la información de roles del sistema.</p>
                     <hr>
                     <p class="mb-0">Contacta a tu administrador si necesitas acceso a esta sección.</p>
-                </div>
-            }
-            else if (ViewModel.IsBusy)
-            {
-                <div class="text-center">
-                    <div class="spinner-border" role="status">
-                        <span class="visually-hidden">Cargando...</span>
-                    </div>
-                    <p class="mt-2">Cargando roles...</p>
                 </div>
             }
             else if (ViewModel.RolesFiltrados == null || !ViewModel.RolesFiltrados.Any())
@@ -205,6 +205,8 @@
     private bool canEditRoles = false;
     private bool canDeleteRoles = false;
     private bool canManagePermissions = false;
+    private bool isInitialized = false;
+    private bool permissionsChecked = false;
 
     protected override async Task OnInitializedAsync()
     {
@@ -218,10 +220,15 @@
         canDeleteRoles = await AuthService.IsSuperAdminAsync();
         canManagePermissions = await AuthService.IsSuperAdminAsync();
 
+        permissionsChecked = true;
+
         if (canViewRoles)
         {
             await ViewModel.InitializeAsync();
         }
+
+        isInitialized = true;
+        StateHasChanged(); // Forzar actualización después de la inicialización
     }
 
     private void OnFilterChange(ChangeEventArgs e)

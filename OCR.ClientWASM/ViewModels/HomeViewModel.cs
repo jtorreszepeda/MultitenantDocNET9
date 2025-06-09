@@ -135,14 +135,6 @@ namespace OCR.ClientWASM.ViewModels
             {
                 new DashboardCard
                 {
-                    Title = "Procesar Documentos",
-                    Description = "Sube y procesa documentos con OCR",
-                    Icon = "fas fa-file-text",
-                    Color = "primary",
-                    Url = "/documentos"
-                },
-                new DashboardCard
-                {
                     Title = "Gestión de Usuarios",
                     Description = "Administra usuarios del sistema",
                     Icon = "fas fa-users",

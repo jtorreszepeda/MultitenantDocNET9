@@ -14,10 +14,19 @@ namespace OCR.ClientWASM.ViewModels
         {
             _rolService = rolService;
             _navigation = navigation;
+            // Inicializar estado inicial limpio
+            Roles = new List<RolModel>();
+            FiltroTexto = string.Empty;
         }
 
         // Propiedades principales
-        public List<RolModel> Roles { get; private set; } = new();
+        private List<RolModel> _roles = new();
+        public List<RolModel> Roles 
+        { 
+            get => _roles;
+            private set => SetProperty(ref _roles, value);
+        }
+
         public List<RolModel> RolesFiltrados => string.IsNullOrEmpty(FiltroTexto) 
             ? Roles 
             : Roles.Where(r => r.Nombre.Contains(FiltroTexto, StringComparison.OrdinalIgnoreCase) ||
@@ -25,12 +34,36 @@ namespace OCR.ClientWASM.ViewModels
                                r.Clave.Contains(FiltroTexto, StringComparison.OrdinalIgnoreCase)).ToList();
 
         // Filtros
-        public string FiltroTexto { get; set; } = string.Empty;
+        private string _filtroTexto = string.Empty;
+        public string FiltroTexto 
+        { 
+            get => _filtroTexto;
+            set
+            {
+                if (SetProperty(ref _filtroTexto, value))
+                {
+                    OnPropertyChanged(nameof(RolesFiltrados));
+                    OnPropertyChanged(nameof(HasFiltersApplied));
+                }
+            }
+        }
+
         public bool HasFiltersApplied => !string.IsNullOrEmpty(FiltroTexto);
 
         // Estado de eliminación
-        public RolModel? RolToDelete { get; private set; }
-        public bool IsDeleting { get; private set; }
+        private RolModel? _rolToDelete;
+        public RolModel? RolToDelete 
+        { 
+            get => _rolToDelete;
+            private set => SetProperty(ref _rolToDelete, value);
+        }
+
+        private bool _isDeleting;
+        public bool IsDeleting 
+        { 
+            get => _isDeleting;
+            private set => SetProperty(ref _isDeleting, value);
+        }
 
         // Métricas
         public int TotalRoles => Roles.Count;
@@ -47,15 +80,16 @@ namespace OCR.ClientWASM.ViewModels
                 IsBusy = true;
                 ClearMessages();
 
-                Roles = await _rolService.GetAllAsync();
+                var roles = await _rolService.GetAllAsync();
+                Roles = roles ?? new List<RolModel>();
                 
-                OnPropertyChanged(nameof(Roles));
                 OnPropertyChanged(nameof(RolesFiltrados));
                 OnPropertyChanged(nameof(TotalRoles));
             }
             catch (Exception ex)
             {
                 ErrorMessage = $"Error al cargar roles: {ex.Message}";
+                Roles = new List<RolModel>(); // Asegurar estado limpio en caso de error
             }
             finally
             {
@@ -86,29 +120,21 @@ namespace OCR.ClientWASM.ViewModels
         public void ApplyFilter(string filtro)
         {
             FiltroTexto = filtro;
-            OnPropertyChanged(nameof(FiltroTexto));
-            OnPropertyChanged(nameof(RolesFiltrados));
-            OnPropertyChanged(nameof(HasFiltersApplied));
         }
 
         public void ClearFilters()
         {
             FiltroTexto = string.Empty;
-            OnPropertyChanged(nameof(FiltroTexto));
-            OnPropertyChanged(nameof(RolesFiltrados));
-            OnPropertyChanged(nameof(HasFiltersApplied));
         }
 
         public void ConfirmDelete(RolModel rol)
         {
             RolToDelete = rol;
-            OnPropertyChanged(nameof(RolToDelete));
         }
 
         public void CancelDelete()
         {
             RolToDelete = null;
-            OnPropertyChanged(nameof(RolToDelete));
         }
 
         public async Task DeleteRoleAsync()
@@ -118,23 +144,21 @@ namespace OCR.ClientWASM.ViewModels
             try
             {
                 IsDeleting = true;
-                OnPropertyChanged(nameof(IsDeleting));
+                ClearMessages();
 
                 var success = await _rolService.DeleteAsync(RolToDelete.Id);
-                
+
                 if (success)
                 {
-                    Roles.Remove(RolToDelete);
-                    OnPropertyChanged(nameof(Roles));
-                    OnPropertyChanged(nameof(RolesFiltrados));
-                    OnPropertyChanged(nameof(TotalRoles));
-                    
+                    var rolesList = Roles.ToList();
+                    rolesList.Remove(RolToDelete);
+                    Roles = rolesList;
                     RolToDelete = null;
-                    OnPropertyChanged(nameof(RolToDelete));
+                    SuccessMessage = "Rol eliminado exitosamente";
                 }
                 else
                 {
-                    ErrorMessage = "No se pudo eliminar el rol. Puede que esté siendo utilizado por usuarios.";
+                    ErrorMessage = "No se pudo eliminar el rol";
                 }
             }
             catch (Exception ex)
@@ -144,7 +168,6 @@ namespace OCR.ClientWASM.ViewModels
             finally
             {
                 IsDeleting = false;
-                OnPropertyChanged(nameof(IsDeleting));
             }
         }
     }

@@ -14,10 +14,19 @@ namespace OCR.ClientWASM.ViewModels
         {
             _permisoService = permisoService;
             _navigation = navigation;
+            // Inicializar estado inicial limpio
+            Permisos = new List<PermisoModel>();
+            FiltroTexto = string.Empty;
         }
 
         // Propiedades principales
-        public List<PermisoModel> Permisos { get; private set; } = new();
+        private List<PermisoModel> _permisos = new();
+        public List<PermisoModel> Permisos 
+        { 
+            get => _permisos;
+            private set => SetProperty(ref _permisos, value);
+        }
+
         public List<PermisoModel> PermisosFiltrados => string.IsNullOrEmpty(FiltroTexto) 
             ? Permisos 
             : Permisos.Where(p => p.Nombre.Contains(FiltroTexto, StringComparison.OrdinalIgnoreCase) ||
@@ -25,12 +34,36 @@ namespace OCR.ClientWASM.ViewModels
                                   p.Clave.Contains(FiltroTexto, StringComparison.OrdinalIgnoreCase)).ToList();
 
         // Filtros
-        public string FiltroTexto { get; set; } = string.Empty;
+        private string _filtroTexto = string.Empty;
+        public string FiltroTexto 
+        { 
+            get => _filtroTexto;
+            set
+            {
+                if (SetProperty(ref _filtroTexto, value))
+                {
+                    OnPropertyChanged(nameof(PermisosFiltrados));
+                    OnPropertyChanged(nameof(HasFiltersApplied));
+                }
+            }
+        }
+
         public bool HasFiltersApplied => !string.IsNullOrEmpty(FiltroTexto);
 
         // Estado de eliminación
-        public PermisoModel? PermisoToDelete { get; private set; }
-        public bool IsDeleting { get; private set; }
+        private PermisoModel? _permisoToDelete;
+        public PermisoModel? PermisoToDelete 
+        { 
+            get => _permisoToDelete;
+            private set => SetProperty(ref _permisoToDelete, value);
+        }
+
+        private bool _isDeleting;
+        public bool IsDeleting 
+        { 
+            get => _isDeleting;
+            private set => SetProperty(ref _isDeleting, value);
+        }
 
         // Métricas
         public int TotalPermisos => Permisos.Count;
@@ -47,15 +80,16 @@ namespace OCR.ClientWASM.ViewModels
                 IsBusy = true;
                 ClearMessages();
 
-                Permisos = await _permisoService.GetAllAsync();
+                var permisos = await _permisoService.GetAllAsync();
+                Permisos = permisos ?? new List<PermisoModel>();
                 
-                OnPropertyChanged(nameof(Permisos));
                 OnPropertyChanged(nameof(PermisosFiltrados));
                 OnPropertyChanged(nameof(TotalPermisos));
             }
             catch (Exception ex)
             {
                 ErrorMessage = $"Error al cargar permisos: {ex.Message}";
+                Permisos = new List<PermisoModel>(); // Asegurar estado limpio en caso de error
             }
             finally
             {
@@ -81,29 +115,21 @@ namespace OCR.ClientWASM.ViewModels
         public void ApplyFilter(string filtro)
         {
             FiltroTexto = filtro;
-            OnPropertyChanged(nameof(FiltroTexto));
-            OnPropertyChanged(nameof(PermisosFiltrados));
-            OnPropertyChanged(nameof(HasFiltersApplied));
         }
 
         public void ClearFilters()
         {
             FiltroTexto = string.Empty;
-            OnPropertyChanged(nameof(FiltroTexto));
-            OnPropertyChanged(nameof(PermisosFiltrados));
-            OnPropertyChanged(nameof(HasFiltersApplied));
         }
 
         public void ConfirmDelete(PermisoModel permiso)
         {
             PermisoToDelete = permiso;
-            OnPropertyChanged(nameof(PermisoToDelete));
         }
 
         public void CancelDelete()
         {
             PermisoToDelete = null;
-            OnPropertyChanged(nameof(PermisoToDelete));
         }
 
         public async Task DeletePermisoAsync()
@@ -113,23 +139,21 @@ namespace OCR.ClientWASM.ViewModels
             try
             {
                 IsDeleting = true;
-                OnPropertyChanged(nameof(IsDeleting));
+                ClearMessages();
 
                 var success = await _permisoService.DeleteAsync(PermisoToDelete.Id);
-                
+
                 if (success)
                 {
-                    Permisos.Remove(PermisoToDelete);
-                    OnPropertyChanged(nameof(Permisos));
-                    OnPropertyChanged(nameof(PermisosFiltrados));
-                    OnPropertyChanged(nameof(TotalPermisos));
-                    
+                    var permisosList = Permisos.ToList();
+                    permisosList.Remove(PermisoToDelete);
+                    Permisos = permisosList;
                     PermisoToDelete = null;
-                    OnPropertyChanged(nameof(PermisoToDelete));
+                    SuccessMessage = "Permiso eliminado exitosamente";
                 }
                 else
                 {
-                    ErrorMessage = "No se pudo eliminar el permiso. Puede que esté siendo utilizado por roles.";
+                    ErrorMessage = "No se pudo eliminar el permiso";
                 }
             }
             catch (Exception ex)
@@ -139,7 +163,6 @@ namespace OCR.ClientWASM.ViewModels
             finally
             {
                 IsDeleting = false;
-                OnPropertyChanged(nameof(IsDeleting));
             }
         }
     }

@@ -442,11 +442,11 @@ namespace OCR.WebAPI.Controllers
                 var rolesUsuario = await authInteractor.ObtenerRolesUsuario(usuarioId.Value);
                 var esSuperAdmin = rolesUsuario.Any(r => r.Clave == "SUPERADMIN");
 
-                // Verificar permisos
-                var tienePermiso = await authInteractor.VerificarPermisoUsuario(usuarioId.Value, "USUARIOS_REMOVER_ROLES");
+                // Verificar permisos (usar el mismo permiso que para asignar roles)
+                var tienePermiso = await authInteractor.VerificarPermisoUsuario(usuarioId.Value, "USUARIOS_ASIGNAR_ROLES");
                 if (!tienePermiso && !esSuperAdmin)
                 {
-                    return Forbid("No tiene permisos para remover roles");
+                    return Forbid("No tiene permisos para gestionar roles de usuarios");
                 }
 
                 await usuarioInteractor.RemoverRol(request.UsuarioId, request.RolId);

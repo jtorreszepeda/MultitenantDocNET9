@@ -8,11 +8,13 @@ namespace OCR.ClientWASM.ViewModels
     {
         private readonly IUsuarioService _usuarioService;
         private readonly NavigationManager _navigationManager;
+        private readonly IAuthService _authService;
 
-        public UsuarioEditViewModel(IUsuarioService usuarioService, NavigationManager navigationService)
+        public UsuarioEditViewModel(IUsuarioService usuarioService, NavigationManager navigationService, IAuthService authService)
         {
             _usuarioService = usuarioService;
             _navigationManager = navigationService;
+            _authService = authService;
         }
 
         #region Properties
@@ -129,6 +131,17 @@ namespace OCR.ClientWASM.ViewModels
                 ErrorMessage = string.Empty;
                 SuccessMessage = string.Empty;
 
+                // Verificar permisos antes de realizar la actualización
+                var canEditUsers = await _authService.HasPermissionAsync("USUARIOS_EDITAR") 
+                                  || await _authService.IsAdminTenantAsync() 
+                                  || await _authService.IsSuperAdminAsync();
+
+                if (!canEditUsers)
+                {
+                    ErrorMessage = "No tienes permisos para editar usuarios.";
+                    return;
+                }
+
                 // Recargar los datos actualizados del servidor antes de mostrar
                 var usuarioActualizado = await _usuarioService.UpdateAsync(UsuarioModel.Id, UsuarioModel);
                 
@@ -158,6 +171,17 @@ namespace OCR.ClientWASM.ViewModels
 
         public async Task ToggleRoleManagementAsync()
         {
+            // Verificar permisos antes de mostrar la gestión de roles
+            var canManageRoles = await _authService.HasPermissionAsync("USUARIOS_ASIGNAR_ROLES") 
+                                || await _authService.IsAdminTenantAsync() 
+                                || await _authService.IsSuperAdminAsync();
+
+            if (!canManageRoles)
+            {
+                ErrorMessage = "No tienes permisos para gestionar roles de usuarios.";
+                return;
+            }
+
             if (!ShowRoleManagement)
             {
                 await LoadAvailableRolesAsync();
@@ -192,6 +216,17 @@ namespace OCR.ClientWASM.ViewModels
             {
                 IsSavingRoles = true;
                 ErrorMessage = string.Empty;
+
+                // Verificar permisos antes de asignar rol
+                var canManageRoles = await _authService.HasPermissionAsync("USUARIOS_ASIGNAR_ROLES") 
+                                    || await _authService.IsAdminTenantAsync() 
+                                    || await _authService.IsSuperAdminAsync();
+
+                if (!canManageRoles)
+                {
+                    ErrorMessage = "No tienes permisos para asignar roles a usuarios.";
+                    return;
+                }
 
                 var success = await _usuarioService.AssignRoleToUserAsync(UsuarioModel.Id, rolId);
                 
@@ -228,6 +263,17 @@ namespace OCR.ClientWASM.ViewModels
             {
                 IsSavingRoles = true;
                 ErrorMessage = string.Empty;
+
+                // Verificar permisos antes de remover rol
+                var canManageRoles = await _authService.HasPermissionAsync("USUARIOS_ASIGNAR_ROLES") 
+                                    || await _authService.IsAdminTenantAsync() 
+                                    || await _authService.IsSuperAdminAsync();
+
+                if (!canManageRoles)
+                {
+                    ErrorMessage = "No tienes permisos para remover roles de usuarios.";
+                    return;
+                }
 
                 var success = await _usuarioService.RemoveRoleFromUserAsync(UsuarioModel.Id, rolId);
                 

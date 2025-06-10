@@ -16,36 +16,39 @@
                 </button>
             </div>
 
-            @if (!canEditUsers)
-            {
-                <div class="alert alert-danger" role="alert">
-                    <h4 class="alert-heading">Acceso denegado</h4>
-                    <p>No tienes permisos suficientes para editar usuarios.</p>
-                    <hr>
-                    <p class="mb-0">
-                        <button class="btn btn-primary" @onclick="ViewModel.NavigateToUsersList">
-                            <i class="bi bi-arrow-left"></i> Volver a Usuarios
-                        </button>
-                    </p>
-                </div>
-            }
-            else if (ViewModel.IsBusy)
+            @if (!permissionsChecked || ViewModel.IsBusy)
             {
                 <div class="text-center">
                     <div class="spinner-border" role="status">
                         <span class="visually-hidden">Cargando...</span>
                     </div>
-                    <p class="mt-2">Cargando información del usuario...</p>
+                    <p class="mt-2">@(permissionsChecked ? "Cargando información del usuario..." : "Verificando permisos...")</p>
+                </div>
+            }
+            else if (!canEditUsers)
+            {
+                <div class="alert alert-warning" role="alert">
+                    <h4 class="alert-heading">Acceso restringido</h4>
+                    <p>No tienes permisos para editar usuarios del sistema.</p>
+                    <hr>
+                    <p class="mb-0">
+                        Contacta a tu administrador si necesitas acceso a esta funcionalidad.
+                        <button class="btn btn-primary ms-2" @onclick="ViewModel.NavigateToUsersList">
+                            <i class="bi bi-arrow-left"></i> Volver a Usuarios
+                        </button>
+                    </p>
                 </div>
             }
             else if (ViewModel.IsUserNotFound)
             {
-                <div class="alert alert-danger" role="alert">
+                <div class="alert alert-warning" role="alert">
                     <h4 class="alert-heading">Usuario no encontrado</h4>
-                    <p>No se pudo encontrar el usuario con ID @Id.</p>
+                    <p>No se pudo encontrar el usuario con ID @Id o no tienes permisos para acceder a él.</p>
                     <hr>
                     <p class="mb-0">
-                        <button class="btn btn-primary" @onclick="ViewModel.NavigateToUsersList">Volver a la lista</button>
+                        <button class="btn btn-primary" @onclick="ViewModel.NavigateToUsersList">
+                            <i class="bi bi-arrow-left"></i> Volver a la lista
+                        </button>
                     </p>
                 </div>
             }
@@ -174,7 +177,7 @@
                                     {
                                         <small class="text-muted">
                                             <i class="bi bi-info-circle"></i>
-                                            Solo usuarios con permisos pueden gestionar roles
+                                            Requiere permisos para gestionar roles
                                         </small>
                                     }
                                 </div>
@@ -313,6 +316,7 @@
                         @if (ViewModel.HasError)
                         {
                             <div class="alert alert-danger mt-3" role="alert">
+                                <i class="bi bi-exclamation-triangle-fill me-2"></i>
                                 @ViewModel.ErrorMessage
                             </div>
                         }
@@ -320,6 +324,7 @@
                         @if (ViewModel.HasSuccess)
                         {
                             <div class="alert alert-success mt-3" role="alert">
+                                <i class="bi bi-check-circle-fill me-2"></i>
                                 @ViewModel.SuccessMessage
                             </div>
                         }
@@ -335,6 +340,7 @@
     
     private bool canEditUsers = false;
     private bool canManageRoles = false;
+    private bool permissionsChecked = false;
 
     protected override async Task OnInitializedAsync()
     {
@@ -347,12 +353,16 @@
                         || await AuthService.IsAdminTenantAsync() 
                         || await AuthService.IsSuperAdminAsync();
 
+        permissionsChecked = true;
+
         if (canEditUsers)
         {
             ViewModel.ResetForm();
             ViewModel.PropertyChanged += OnViewModelPropertyChanged;
             await ViewModel.LoadUserAsync(Id);
         }
+
+        StateHasChanged(); // Forzar actualización después de la verificación de permisos
     }
 
     private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

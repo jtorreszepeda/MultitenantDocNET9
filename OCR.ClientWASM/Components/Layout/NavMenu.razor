@@ -1,4 +1,7 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
+﻿@inject IAuthService AuthService
+@implements IDisposable
+
+<div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
         <a class="navbar-brand" href="">
             <i class="fas fa-eye"></i> Sistema OCR
@@ -49,12 +52,15 @@
                 </div>
 
                 <hr class="text-white-50 mx-3" />
+                @if(canCreatTenant)
+                {
+                    <div class="nav-item px-3">
+                        <NavLink class="nav-link" href="registro-tenant">
+                            <i class="fas fa-plus-circle"></i>  Nueva organización Admin
+                        </NavLink>
+                    </div>
+                }
 
-                <div class="nav-item px-3">
-                    <NavLink class="nav-link" href="registro-tenant">
-                        <i class="fas fa-plus-circle"></i>  Nueva Organización
-                    </NavLink>
-                </div>
             </Authorized>
             <NotAuthorized>
                 <div class="nav-item px-3">
@@ -72,4 +78,36 @@
         </AuthorizeView>
     </nav>
 </div>
+
+@code {
+    private bool canCreatTenant;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Suscribirse al evento de cambio de estado de autenticación
+        AuthService.AuthenticationStateChanged += OnAuthenticationStateChanged;
+    }
+
+    private async void OnAuthenticationStateChanged(bool isAuthenticated)
+    {
+        if (isAuthenticated)
+        {
+            // Actualizar permisos después del login
+            canCreatTenant = await AuthService.IsSuperAdminAsync();
+            await InvokeAsync(StateHasChanged); // Forzar re-renderización en el hilo de UI
+        }
+        else
+        {
+            // Usuario se desconectó, limpiar permisos
+            canCreatTenant = false;
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    // Limpiar suscripción cuando el componente se destruye
+    public void Dispose()
+    {
+        AuthService.AuthenticationStateChanged -= OnAuthenticationStateChanged;
+    }
+}
 
